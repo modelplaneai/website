@@ -1,6 +1,6 @@
 ---
 title: "Ergo and Muse Spark Open on Spot B300s"
-description: "Amazon's Ergo, a day after its release, and Meta's Muse Spark Open on Modelplane, on a bring-your-own EKS cluster of Spot B300s, measured with SemiAnalysis's AgentX benchmark."
+description: "We served Amazon's Ergo a day after its release, alongside Meta's Muse Spark Open, with Modelplane on a bring-your-own EKS cluster of Spot B300s, and measured both with SemiAnalysis's AgentX benchmark."
 date: "2026-12-03"
 authors:
   - name: "Dennis Ramdass"
@@ -8,7 +8,7 @@ authors:
     url: "https://github.com/dennis-upbound"
     avatar: "/authors/dennis.jpg"
     github: "https://github.com/dennis-upbound"
-    bio: "Dennis is a Principal AI engineer at Upbound and a core maintainer of Modelplane. He's spent the last two decades working on cloud and infrastructure, and more recently AI agents and infrastructure, and is now bringing that work to AI inference with Modelplane."
+    bio: "Dennis is a Principal AI Engineer at Upbound and a core maintainer of Modelplane. He's spent the last two decades on cloud infrastructure and, more recently, AI agents, and is now bringing that work to AI inference with Modelplane."
 tags: ["inference", "models", "benchmarks"]
 draft: false
 pinned: false
@@ -219,12 +219,12 @@ spec:
 </details>
 
 A `ModelService` puts each behind Modelplane's OpenAI-compatible gateway. Each
-recording below shows a response through the gateway, what the engine serves,
-the pod's Spot node and its GPUs, a tool call and a streamed answer.
-
-![Ergo answering through Modelplane's gateway on a Spot B300 node](/blog/muse-and-ergo-on-spot-b300/ergo-proof.gif)
+recording lists the model through the gateway, shows the pod's Spot node and
+GPUs, then makes a tool call and streams an answer.
 
 ![Muse Spark Open answering through Modelplane's gateway on a Spot B300 node](/blog/muse-and-ergo-on-spot-b300/muse-proof.gif)
+
+![Ergo answering through Modelplane's gateway on a Spot B300 node](/blog/muse-and-ergo-on-spot-b300/ergo-proof.gif)
 
 ## How fast they run
 
@@ -280,7 +280,7 @@ at the same p90 interactivity and first token. With real speculative decoding
 it measured 94% of the throughput, and p90 interactivity fell to 80. We didn't
 find a comparable public AgentX result for Ergo on B300.
 
-The chart puts both Muse runs on InferenceX's published B300 results for this
+The chart plots both Muse runs against InferenceX's published B300 results for this
 recipe, from 16 to 48 sessions:
 
 ![Throughput per GPU against p90 interactivity: InferenceX's published B300 results for Muse and our two Muse runs at 38 sessions](/blog/muse-and-ergo-on-spot-b300/pareto.svg)
