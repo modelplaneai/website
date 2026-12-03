@@ -99,8 +99,13 @@ Getting there took a few steps outside Modelplane, none of them code:
   `HF_XET_HIGH_PERFORMANCE=1` took Muse's download from about 8 MB/s to about
   500 MB/s.
 
-A capacity type on Modelplane's EKS node pools would remove the need to bring
-our own cluster. A `ModelCache` removes the disk, token and download steps.
+Spot capacity on every provider is part of
+[a common capability baseline](https://github.com/modelplaneai/modelplane/issues/697),
+which would remove the need to bring our own cluster here. Modelplane
+[detecting what an existing cluster already runs](https://github.com/modelplaneai/modelplane/issues/436),
+such as a device plugin, would remove the first step. Serving
+[weights from storage you control](https://github.com/modelplaneai/modelplane/issues/698)
+through a `ModelCache` removes the disk, token and download steps.
 
 ## Deploying them
 
