@@ -211,12 +211,12 @@ InferenceX's agentic numbers. AgentX replays recorded coding sessions, so most
 input tokens hit the prefix cache, and it reports throughput per GPU against
 speed per user. We ran Muse at 38 concurrent sessions, InferenceX's B300 point
 for this recipe, and Ergo at 41. The client ran in a pod in the same cluster,
-calling the engines directly, for about an hour each.
+calling the engines directly, for an hour each.
 
 | Model | GPUs | Sessions | Requests (Errors) | Input + Output tok/s per GPU | Output tok/s per User | First Token p50 / p90 |
 |---|---:|---:|---:|---:|---:|---:|
-| Muse Spark Open, SGLang | 4 | 38 | 3,927 (1) | 44,762 | 95.6 | 2.2 s / 7.8 s |
-| Ergo, vLLM | 8 | 41 | 5,048 (0) | 30,384 | 120.1 | 0.15 s / 0.47 s |
+| Muse Spark Open, SGLang | 4 | 38 | 4,178 (1) | 44,806 | 95.1 | 2.3 s / 7.9 s |
+| Ergo, vLLM | 8 | 41 | 5,500 (1) | 30,838 | 117.5 | 0.16 s / 0.49 s |
 
 InferenceX reports about 50,900 tokens per second per GPU at about 99 tokens
 per second per user for the same Muse recipe on B300. We measured 88% of that
