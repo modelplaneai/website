@@ -32,12 +32,18 @@ parameters, in MXFP4, with a one million token context. Both are open
 weights on Hugging Face, and both target agents: long prompts, tool
 calls and reasoning.
 
+Meta gates Muse Spark Open. Accept Meta's license on its
+[Hugging Face page](https://huggingface.co/meta-models/Muse-Spark-Open-816B-A42B-NVFP4)
+with the account whose token the engine uses, or the download fails with a 403.
+Ergo doesn't need a token.
+
 ## Bringing our own cluster
 
-Spot `p6-b300.48xlarge` capacity was available in us-east-1, so we made an
-EKS cluster with `eksctl`, added a Spot node group and the NVIDIA DRA driver,
-and pointed Modelplane at it. Modelplane installs its stack onto a cluster it
-didn't create the same way it does onto one it did:
+The B300s we could get were Spot, and Modelplane doesn't provision Spot EKS
+node pools yet. So we made an EKS cluster in us-east-1 with `eksctl`,
+with a Spot `p6-b300.48xlarge` node group, and pointed Modelplane at it.
+Modelplane installs its serving stack, including the NVIDIA DRA driver, onto a
+cluster it didn't create the same way it does onto one it did:
 
 ```yaml
 apiVersion: modelplane.ai/v1alpha1
@@ -73,6 +79,27 @@ spec:
     className: b300-8x-spot
     nodeCount: 2
 ```
+
+Getting there took a few steps outside Modelplane, none of them code:
+
+- **Device plugin.** `eksctl` installs the NVIDIA device plugin on GPU node
+  groups. It competes with the DRA driver for the GPUs, so we deleted its
+  DaemonSet.
+- **Credentials.** Modelplane reaches an existing cluster through a kubeconfig
+  in a Secret. We used a ServiceAccount token rather than our SSO session, so
+  access didn't expire overnight.
+- **Disk.** Without a `ModelCache` each engine downloads its weights to the
+  node's disk: 533 GB for Muse. We gave the nodes a 1.5 TB root volume. Two
+  engines downloading at once on one node still ran out of ephemeral storage,
+  and Kubernetes evicted them, so we ran one Muse engine per node.
+- **Hugging Face token.** Modelplane can't yet copy a token Secret named on a
+  deployment to the workload cluster, so we created the `hf-token` Secret in
+  the namespace Modelplane generates for the engine pods.
+- **Download speed.** The SGLang image lacks `hf_transfer`. Setting
+  `HF_XET_HIGH_PERFORMANCE=1` took Muse's download from about 8 MB/s to about
+  500 MB/s.
+
+We'll add a capacity type to EKS node pools in Modelplane. A `ModelCache` removes the disk, token and download steps.
 
 ## Deploying them
 
