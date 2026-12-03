@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="884" viewBox="0 0 2560 884" font-family="Inter, system-ui, sans-serif" role="img" aria-label="Ergo and Muse Spark Open on Spot B300s: Ergo served the day after release, Muse within a few percent of InferenceX">
+<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="884" viewBox="0 0 2560 884" font-family="Inter, system-ui, sans-serif" role="img" aria-label="Ergo (Day 0) and Muse on Modelplane, out of the box, at InferenceX speed">
 <defs>
 <radialGradient id="glow" cx="88%" cy="100%" r="105%">
 <stop offset="0%" stop-color="#00DCE8" stop-opacity="0.13"></stop>
@@ -19,9 +19,9 @@
 <line x1="244" y1="313" x2="300" y2="313" stroke="#2C5067" stroke-width="1"></line>
 <text x="320" y="321" fill="#8B8AAE" font-family="'DM Mono', monospace" font-size="24" letter-spacing="2">03 DEC 2026</text>
 <text x="132" y="432" fill="#ffffff" font-family="Outfit, sans-serif" font-size="96" font-weight="600" letter-spacing="-1.5">Ergo and Muse</text>
-<text x="132" y="532" fill="url(#wordGrad)" font-family="Outfit, sans-serif" font-size="96" font-weight="600" letter-spacing="-1.5">on Spot B300s</text>
-<text x="132" y="614" fill="#B0AFCC" font-size="34" font-weight="300">Both on a bring-your-own EKS cluster, measured with</text>
-<text x="132" y="663" fill="#B0AFCC" font-size="34" font-weight="300">SemiAnalysis AgentX.</text>
+<text x="132" y="532" fill="url(#wordGrad)" font-family="Outfit, sans-serif" font-size="96" font-weight="600" letter-spacing="-1.5">out of the box</text>
+<text x="132" y="614" fill="#B0AFCC" font-size="34" font-weight="300">No Modelplane changes, on a bring-your-own EKS cluster</text>
+<text x="132" y="663" fill="#B0AFCC" font-size="34" font-weight="300">of Spot B300s, measured with SemiAnalysis AgentX.</text>
 <text x="132" y="797" fill="#8B8AAE" font-family="'DM Mono', monospace" font-size="26" letter-spacing="1">modelplane.ai</text>
 <rect x="1413" y="297" width="3" height="283" fill="url(#rule)"></rect>
 <circle cx="1415" cy="322" r="13" fill="#9A5EFC"></circle>
