@@ -272,7 +272,7 @@ GPUs. Interactivity is 1,000 divided by the p90 inter-token latency in
 milliseconds, among requests that streamed more than one token. First token
 is the first streamed token, reasoning included. Each run had one failed
 request out of 4,463, 4,178 and 5,500 attempts. Medians and p99s are in the
-[summary](/blog/muse-and-ergo-on-spot-b300/results.csv). Each row is one run.
+[summary](https://github.com/modelplaneai/website/blob/main/public/blog/muse-and-ergo-on-spot-b300/results.csv). Each row is one run.
 
 With InferenceX's simulated speculative decoding, our Muse run measured 102% of the
 [published throughput](https://inferencex.semianalysis.com/infx/inference?g_model=Muse-Spark-Open&g_rundate=2026-11-21&g_runid=44439972821&i_gpus=b300_sglang&i_prec=fp4&i_seq=agentic-traces)
@@ -293,14 +293,17 @@ and the dashed lines are InferenceX's whole-run results:
 
 ![p90 interactivity over the run in two-minute bins](/blog/muse-and-ergo-on-spot-b300/interactivity-p90.svg)
 
-Data: [summary](/blog/muse-and-ergo-on-spot-b300/results.csv) ·
-[throughput bins](/blog/muse-and-ergo-on-spot-b300/throughput-2min.csv) ·
-[interactivity bins](/blog/muse-and-ergo-on-spot-b300/interactivity-p90-2min.csv) ·
-[chart script](/blog/muse-and-ergo-on-spot-b300/blogcharts.py) ·
-raw AgentX exports for Muse
-([simulated](/blog/muse-and-ergo-on-spot-b300/agentx-muse-simulated.jsonl.gz),
-[real](/blog/muse-and-ergo-on-spot-b300/agentx-muse.jsonl.gz))
-and [Ergo](/blog/muse-and-ergo-on-spot-b300/agentx-ergo.jsonl.gz)
+Everything behind these numbers is on GitHub: the
+[deployment manifests](https://github.com/modelplaneai/modelplane/tree/main/docs/manifests/recipes),
+the [benchmark client](https://github.com/modelplaneai/website/blob/main/public/blog/muse-and-ergo-on-spot-b300/agentx-benchmark.yaml) that ran AgentX in the
+cluster, the [chart script](https://github.com/modelplaneai/website/blob/main/public/blog/muse-and-ergo-on-spot-b300/blogcharts.py) and its outputs, the
+[summary](https://github.com/modelplaneai/website/blob/main/public/blog/muse-and-ergo-on-spot-b300/results.csv),
+[throughput bins](https://github.com/modelplaneai/website/blob/main/public/blog/muse-and-ergo-on-spot-b300/throughput-2min.csv) and
+[interactivity bins](https://github.com/modelplaneai/website/blob/main/public/blog/muse-and-ergo-on-spot-b300/interactivity-p90-2min.csv). The raw AgentX exports
+download directly: Muse with
+[simulated](/blog/muse-and-ergo-on-spot-b300/agentx-muse-simulated.jsonl.gz) and
+[real](/blog/muse-and-ergo-on-spot-b300/agentx-muse.jsonl.gz) speculative
+decoding, and [Ergo](/blog/muse-and-ergo-on-spot-b300/agentx-ergo.jsonl.gz).
 
 The Muse recipe caps the engine at 16 running requests. Queueing behind that
 cap may explain part of its first-token tail, but we didn't measure queue

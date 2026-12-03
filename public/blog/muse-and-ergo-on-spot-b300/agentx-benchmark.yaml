@@ -1,0 +1,55 @@
+# SemiAnalysis AgentX against one Modelplane engine, from inside the cluster, as InferenceX runs it:
+# the client calls the engine pods directly, with no gateway and no internet path.
+#
+# Fill in:
+#   <engine-namespace>  the namespace Modelplane composes for the ModelReplica (mp-<team>-<hash>)
+#   <serving-label>     the engine pods' modelplane.ai/serving label value
+#   <client-node>       a node with 32Gi free memory that doesn't run this engine;
+#                       AgentX's dataset prep needs the memory
+#   <served-model>      the ModelService name, for example ml-team/muse-b300
+#
+# Muse ran at --concurrency 38 with tokenizer meta-models/Muse-Spark-Open-816B-A42B-NVFP4.
+# Ergo ran at --concurrency 41 with tokenizer Amazon-FMR/Ergo.
+# Each run measures for one hour after warmup, then writes /out/profile_export.jsonl.
+apiVersion: v1
+kind: Service
+metadata:
+  name: engine-direct
+  namespace: <engine-namespace>
+spec:
+  selector:
+    modelplane.ai/serving: <serving-label>
+  ports:
+  - port: 8000
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: agentx
+  namespace: agentx-bench
+spec:
+  restartPolicy: Never
+  nodeName: <client-node>
+  tolerations:
+  - operator: Exists
+  containers:
+  - name: agentx
+    image: python:3.12-slim
+    resources:
+      requests: {cpu: "4", memory: 32Gi}
+    env:
+    # Needed for gated tokenizers such as Muse's.
+    - name: HF_TOKEN
+      valueFrom: {secretKeyRef: {name: hf-token, key: HF_TOKEN}}
+    command: [sh, -c]
+    args:
+    - |
+      pip install -q uv && uv tool install -q --python 3.12 agentx-harness==1.0.14
+      export PATH=$HOME/.local/bin:$PATH
+      agentx profile --url http://engine-direct.<engine-namespace>.svc:8000 \
+        --endpoint /v1/chat/completions --streaming --api-key none \
+        --model <served-model> \
+        --tokenizer meta-models/Muse-Spark-Open-816B-A42B-NVFP4 --tokenizer-trust-remote-code \
+        --concurrency 38 --public-dataset semianalysis_cc_traces_weka_062126 \
+        --output-artifact-dir /out
+      sleep infinity
