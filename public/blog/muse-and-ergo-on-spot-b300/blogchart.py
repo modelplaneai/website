@@ -35,7 +35,7 @@ with open(out / "throughput-2min.csv", "w", newline="") as f:
     for i in range(n):
         w.writerow([i * B // 60, round(muse[i]) if i < len(muse) else "", round(ergo[i]) if i < len(ergo) else ""])
 
-W, H, L, R, T, Bm = 820, 420, 70, 150, 50, 50
+W, H, L, R, T, Bm = 860, 420, 70, 175, 50, 50
 xmax = n * B / 60; ymax = 60000
 X = lambda m: L + m / xmax * (W - L - R)
 Y = lambda y: T + (1 - y / ymax) * (H - T - Bm)

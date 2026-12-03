@@ -1,34 +1,36 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 420" font-family="Inter, system-ui, sans-serif" font-size="13">
-<rect width="820" height="420" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 420" font-family="Inter, system-ui, sans-serif" font-size="13">
+<rect width="860" height="420" fill="#ffffff"/>
 <text x="70" y="24" fill="#191919" font-size="15" font-weight="600">p90 interactivity, two-minute bins: output tokens per second 90% of requests reach</text>
-<line x1="70" x2="670" y1="370.0" y2="370.0" stroke="#e6e6e6"/>
+<line x1="70" x2="685" y1="370.0" y2="370.0" stroke="#e6e6e6"/>
 <text x="62" y="374.0" text-anchor="end" fill="#666666">0</text>
-<line x1="70" x2="670" y1="324.28571428571433" y2="324.28571428571433" stroke="#e6e6e6"/>
+<line x1="70" x2="685" y1="324.28571428571433" y2="324.28571428571433" stroke="#e6e6e6"/>
 <text x="62" y="328.28571428571433" text-anchor="end" fill="#666666">20</text>
-<line x1="70" x2="670" y1="278.57142857142856" y2="278.57142857142856" stroke="#e6e6e6"/>
+<line x1="70" x2="685" y1="278.57142857142856" y2="278.57142857142856" stroke="#e6e6e6"/>
 <text x="62" y="282.57142857142856" text-anchor="end" fill="#666666">40</text>
-<line x1="70" x2="670" y1="232.85714285714283" y2="232.85714285714283" stroke="#e6e6e6"/>
+<line x1="70" x2="685" y1="232.85714285714283" y2="232.85714285714283" stroke="#e6e6e6"/>
 <text x="62" y="236.85714285714283" text-anchor="end" fill="#666666">60</text>
-<line x1="70" x2="670" y1="187.14285714285717" y2="187.14285714285717" stroke="#e6e6e6"/>
+<line x1="70" x2="685" y1="187.14285714285717" y2="187.14285714285717" stroke="#e6e6e6"/>
 <text x="62" y="191.14285714285717" text-anchor="end" fill="#666666">80</text>
-<line x1="70" x2="670" y1="141.42857142857142" y2="141.42857142857142" stroke="#e6e6e6"/>
+<line x1="70" x2="685" y1="141.42857142857142" y2="141.42857142857142" stroke="#e6e6e6"/>
 <text x="62" y="145.42857142857142" text-anchor="end" fill="#666666">100</text>
-<line x1="70" x2="670" y1="95.71428571428572" y2="95.71428571428572" stroke="#e6e6e6"/>
+<line x1="70" x2="685" y1="95.71428571428572" y2="95.71428571428572" stroke="#e6e6e6"/>
 <text x="62" y="99.71428571428572" text-anchor="end" fill="#666666">120</text>
-<line x1="70" x2="670" y1="50.0" y2="50.0" stroke="#e6e6e6"/>
+<line x1="70" x2="685" y1="50.0" y2="50.0" stroke="#e6e6e6"/>
 <text x="62" y="54.0" text-anchor="end" fill="#666666">140</text>
 <text x="70.0" y="388" text-anchor="middle" fill="#666666">0</text>
-<text x="170.0" y="388" text-anchor="middle" fill="#666666">10</text>
-<text x="270.0" y="388" text-anchor="middle" fill="#666666">20</text>
-<text x="370.0" y="388" text-anchor="middle" fill="#666666">30</text>
-<text x="470.0" y="388" text-anchor="middle" fill="#666666">40</text>
-<text x="570.0" y="388" text-anchor="middle" fill="#666666">50</text>
-<text x="670.0" y="388" text-anchor="middle" fill="#666666">60</text>
-<text x="370.0" y="410" text-anchor="middle" fill="#666666">minutes into the run</text>
-<polyline points="80.0,140.8 100.0,157.3 120.0,187.2 140.0,190.5 160.0,187.1 180.0,185.4 200.0,181.8 220.0,180.7 240.0,172.1 260.0,184.0 280.0,187.4 300.0,191.7 320.0,163.8 340.0,187.5 360.0,195.8 380.0,184.2 400.0,184.9 420.0,185.7 440.0,184.4 460.0,191.5 480.0,182.2 500.0,191.5 520.0,186.5 540.0,188.2 560.0,196.8 580.0,189.6 600.0,188.7 620.0,196.4 640.0,196.7 660.0,195.7" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round"/>
-<circle cx="660.0" cy="195.7" r="4" fill="#257de0" stroke="#fff" stroke-width="2"/>
-<text x="682" y="199.7" fill="#191919">Muse, 4 GPUs</text>
-<polyline points="80.0,98.0 100.0,125.1 120.0,294.2 140.0,245.0 160.0,237.5 180.0,202.3 200.0,164.6 220.0,108.3 240.0,121.0 260.0,187.0 280.0,168.3 300.0,204.7 320.0,191.8 340.0,152.0 360.0,187.3 380.0,219.8 400.0,200.7 420.0,167.0 440.0,168.3 460.0,140.6 480.0,178.9 500.0,182.0 520.0,138.6 540.0,160.3 560.0,129.4 580.0,173.7 600.0,172.2 620.0,189.9 640.0,207.1 660.0,243.2" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round"/>
-<circle cx="660.0" cy="243.2" r="4" fill="#f47230" stroke="#fff" stroke-width="2"/>
-<text x="682" y="247.2" fill="#191919">Ergo, 8 GPUs</text>
+<text x="172.5" y="388" text-anchor="middle" fill="#666666">10</text>
+<text x="275.0" y="388" text-anchor="middle" fill="#666666">20</text>
+<text x="377.5" y="388" text-anchor="middle" fill="#666666">30</text>
+<text x="480.0" y="388" text-anchor="middle" fill="#666666">40</text>
+<text x="582.5" y="388" text-anchor="middle" fill="#666666">50</text>
+<text x="685.0" y="388" text-anchor="middle" fill="#666666">60</text>
+<text x="377.5" y="410" text-anchor="middle" fill="#666666">minutes into the run</text>
+<line x1="70" x2="685" y1="122.91428571428571" y2="122.91428571428571" stroke="#666666" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="693" y="126.91428571428571" fill="#666666">InferenceX Muse, c38</text>
+<polyline points="80.2,140.8 100.8,157.3 121.2,187.2 141.8,190.5 162.2,187.1 182.8,185.4 203.2,181.8 223.8,180.7 244.2,172.1 264.8,184.0 285.2,187.4 305.8,191.7 326.2,163.8 346.8,187.5 367.2,195.8 387.8,184.2 408.2,184.9 428.8,185.7 449.2,184.4 469.8,191.5 490.2,182.2 510.8,191.5 531.2,186.5 551.8,188.2 572.2,196.8 592.8,189.6 613.2,188.7 633.8,196.4 654.2,196.7 674.8,195.7" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="674.8" cy="195.7" r="4" fill="#257de0" stroke="#fff" stroke-width="2"/>
+<text x="697" y="199.7" fill="#191919">Muse, 4 GPUs</text>
+<polyline points="80.2,98.0 100.8,125.1 121.2,294.2 141.8,245.0 162.2,237.5 182.8,202.3 203.2,164.6 223.8,108.3 244.2,121.0 264.8,187.0 285.2,168.3 305.8,204.7 326.2,191.8 346.8,152.0 367.2,187.3 387.8,219.8 408.2,200.7 428.8,167.0 449.2,168.3 469.8,140.6 490.2,178.9 510.8,182.0 531.2,138.6 551.8,160.3 572.2,129.4 592.8,173.7 613.2,172.2 633.8,189.9 654.2,207.1 674.8,243.2" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="674.8" cy="243.2" r="4" fill="#f47230" stroke="#fff" stroke-width="2"/>
+<text x="697" y="247.2" fill="#191919">Ergo, 8 GPUs</text>
 </svg>
