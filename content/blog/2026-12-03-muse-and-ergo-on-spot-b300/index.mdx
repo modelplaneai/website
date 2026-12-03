@@ -20,7 +20,8 @@ and we served it on December 2, alongside Meta's
 October 15. Both ran on a cluster of AWS Spot B300s we brought ourselves,
 managed by the Modelplane build our control plane has run since November 3,
 between v0.6 and v0.7. Then we ran SemiAnalysis's agentic coding benchmark
-against them.
+against them. With InferenceX's benchmark settings, Muse matched its published
+B300 point.
 
 These two 60-second demos stream 32 synthetic requests at once to each model
 through Modelplane's gateway:
@@ -227,45 +228,62 @@ node and its B300s, a tool call and a streamed answer.
 
 We used SemiAnalysis's [AgentX](https://pypi.org/project/agentx-harness/)
 harness and its public agentic coding traces. AgentX replays recorded coding
-sessions. In our runs about 97% of input tokens were prefix-cache hits. We ran
-Muse at 38 concurrent sessions, InferenceX's B300 point for this recipe, and
-Ergo at 41, each for an hour. The client ran in a pod in the same cluster and
-called the engines directly, bypassing the gateway, as InferenceX does.
+sessions, and in our runs about 97% of input tokens were prefix-cache hits. We
+ran Muse at 38 concurrent sessions, InferenceX's B300 point for this recipe,
+and Ergo at 41, each for an hour. The client ran in a pod in the same cluster
+and called the engines directly, bypassing the gateway, as InferenceX does.
 
-The table counts successful requests over the hour. Interactivity is output
-tokens per second for one request, from its inter-token latency. InferenceX
-reports the p90, the speed 90% of requests reach.
+Both models use speculative decoding: a small draft model proposes several
+tokens and the main model accepts some of them per step, so more accepted
+tokens means faster streams. InferenceX's published runs
+[fix the acceptance length](https://github.com/SemiAnalysisAI/InferenceX/tree/main/inferencex-e2e/infx/golden_al_distribution)
+at a value measured on SPEED-Bench coding prompts, 4.05 for Muse, so every
+submission uses the same value. On AgentX's real traces, Muse's
+natural acceptance averaged about 3.4 in our engine logs. We ran Muse both ways. Simulated
+acceptance keeps draft tokens whether or not they're right, so it's only for
+benchmarking. The natural run is what users get.
 
-| Model | GPUs | Sessions | Requests (Errors) | Input + Output tok/s per GPU | Output tok/s per GPU | Interactivity p90 / Median | First Token p50 / p90 / p99 |
+Interactivity is output tokens per second for one request, from its
+inter-token latency. InferenceX reports the p90, the speed 90% of requests
+reach. The table counts successful requests over the hour.
+
+| Run | GPUs | Sessions | Requests (Errors) | Input + Output tok/s per GPU | Output tok/s per GPU | Interactivity p90 / Median | First Token p50 / p90 / p99 |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Muse Spark Open, SGLang | 4 | 38 | 4,178 (1) | 44,806 | 305 | 80 / 95 | 2.3 / 7.9 / 88 s |
-| Ergo, vLLM | 8 | 41 | 5,500 (1) | 30,838 | 206 | 72 / 118 | 0.16 / 0.49 / 5.1 s |
+| Muse, simulated acceptance | 4 | 38 | 4,463 (1) | 49,097 | 331 | 109 / 125 | 2.0 / 5.3 / 53 s |
+| Muse, natural acceptance | 4 | 38 | 4,178 (1) | 44,806 | 305 | 80 / 95 | 2.3 / 7.9 / 88 s |
+| Ergo, natural acceptance | 8 | 41 | 5,500 (1) | 30,838 | 206 | 72 / 118 | 0.16 / 0.49 / 5.1 s |
 
 InferenceX's [published B300 point](https://inferencex.semianalysis.com/infx/inference?g_model=Muse-Spark-Open&g_rundate=2026-11-21&g_runid=44439972821&i_gpus=b300_sglang&i_prec=fp4&i_seq=agentic-traces)
-for this recipe at 38 sessions is 47,916 input and output tokens per second
-per GPU, at p90 interactivity of 108 and a p90 first token of 5.4 s. We
-measured 94% of that throughput, at lower p90 interactivity and a slower p90
-first token. We haven't found the cause of the gap yet. We didn't find a comparable
-public AgentX result for Ergo on B300.
+for this recipe at 38 sessions is 47,916 tokens per second per GPU at p90
+interactivity of 108 and a p90 first token of 5.4 s. With the same simulated
+acceptance, Muse on Modelplane measured 102% of that throughput at p90
+interactivity of 109 and a p90 first token of 5.3 s. With natural
+acceptance it measured 44,806 tokens per second per GPU, and p90
+interactivity fell to 80, closer to what agent traffic like these traces gets.
 
-![Estimated input and output tokens per second per GPU over the run, in two-minute bins, with InferenceX's Muse point as a dashed line](/blog/muse-and-ergo-on-spot-b300/throughput.svg)
+![Throughput per GPU against p90 interactivity: InferenceX's published B300 points for Muse and our two Muse runs at 38 sessions](/blog/muse-and-ergo-on-spot-b300/pareto.svg)
 
-Data: [two-minute bins (CSV)](/blog/muse-and-ergo-on-spot-b300/throughput-2min.csv) ·
-[script](/blog/muse-and-ergo-on-spot-b300/blogchart.py) ·
-raw AgentX exports for [Muse](/blog/muse-and-ergo-on-spot-b300/agentx-muse.jsonl.gz)
+Throughput per two minutes swings with the mix of long prompts in the traces.
+p90 interactivity holds steadier:
+
+![Estimated input and output tokens per second per GPU over the run, in two-minute bins](/blog/muse-and-ergo-on-spot-b300/throughput.svg)
+
+![p90 interactivity over the run in two-minute bins](/blog/muse-and-ergo-on-spot-b300/interactivity-p90.svg)
+
+Data: [summary](/blog/muse-and-ergo-on-spot-b300/results.csv) ·
+[throughput bins](/blog/muse-and-ergo-on-spot-b300/throughput-2min.csv) ·
+[interactivity bins](/blog/muse-and-ergo-on-spot-b300/interactivity-p90-2min.csv) ·
+[chart script](/blog/muse-and-ergo-on-spot-b300/blogcharts.py) ·
+raw AgentX exports for Muse
+([simulated](/blog/muse-and-ergo-on-spot-b300/agentx-muse-simulated.jsonl.gz),
+[natural](/blog/muse-and-ergo-on-spot-b300/agentx-muse.jsonl.gz))
 and [Ergo](/blog/muse-and-ergo-on-spot-b300/agentx-ergo.jsonl.gz)
 
-Muse held its p90 interactivity steady. Ergo's dipped to 33 in minutes 5 to
-10, when new requests arrived fastest:
-
-![p90 interactivity over the run in two-minute bins, with InferenceX's Muse point as a dashed line](/blog/muse-and-ergo-on-spot-b300/interactivity-p90.svg)
-
-Data: [two-minute bins (CSV)](/blog/muse-and-ergo-on-spot-b300/interactivity-p90-2min.csv) ·
-[script](/blog/muse-and-ergo-on-spot-b300/interactivitychart.py) ·
-[summary (CSV)](/blog/muse-and-ergo-on-spot-b300/results.csv)
-
-The recipe caps Muse's engine at 16 running requests against 38 sessions, so
-queueing may account for part of its first-token tail.
+We didn't find a comparable public AgentX result for Ergo on B300. Ergo's p90
+interactivity dipped to 33 in minutes 5 to 10, when new requests arrived
+fastest, then recovered. The Muse recipe caps the engine at 16 running
+requests against 38 sessions, so queueing may account for part of its
+first-token tail.
 
 ## What we hit
 

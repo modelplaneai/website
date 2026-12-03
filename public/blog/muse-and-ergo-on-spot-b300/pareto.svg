@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 440" font-family="Inter, system-ui, sans-serif" font-size="13">
+<rect width="860" height="440" fill="#ffffff"/>
+<text x="70" y="24" fill="#191919" font-size="15" font-weight="600">Muse Spark Open on B300 (AgentX): throughput per GPU against p90 interactivity</text>
+<text x="370.0" y="430" text-anchor="middle" fill="#666666">p90 interactivity, output tokens per second per user</text>
+<line x1="80" x2="820" y1="384.0" y2="384.0" stroke="#e6e6e6"/>
+<text x="72" y="388.0" text-anchor="end" fill="#666666">0k</text>
+<line x1="80" x2="820" y1="328.33333333333337" y2="328.33333333333337" stroke="#e6e6e6"/>
+<text x="72" y="332.33333333333337" text-anchor="end" fill="#666666">10k</text>
+<line x1="80" x2="820" y1="272.6666666666667" y2="272.6666666666667" stroke="#e6e6e6"/>
+<text x="72" y="276.6666666666667" text-anchor="end" fill="#666666">20k</text>
+<line x1="80" x2="820" y1="217.0" y2="217.0" stroke="#e6e6e6"/>
+<text x="72" y="221.0" text-anchor="end" fill="#666666">30k</text>
+<line x1="80" x2="820" y1="161.33333333333334" y2="161.33333333333334" stroke="#e6e6e6"/>
+<text x="72" y="165.33333333333334" text-anchor="end" fill="#666666">40k</text>
+<line x1="80" x2="820" y1="105.66666666666666" y2="105.66666666666666" stroke="#e6e6e6"/>
+<text x="72" y="109.66666666666666" text-anchor="end" fill="#666666">50k</text>
+<line x1="80" x2="820" y1="50.0" y2="50.0" stroke="#e6e6e6"/>
+<text x="72" y="54.0" text-anchor="end" fill="#666666">60k</text>
+<text x="80.0" y="402" text-anchor="middle" fill="#666666">0</text>
+<text x="214.54545454545456" y="402" text-anchor="middle" fill="#666666">40</text>
+<text x="349.0909090909091" y="402" text-anchor="middle" fill="#666666">80</text>
+<text x="483.6363636363636" y="402" text-anchor="middle" fill="#666666">120</text>
+<text x="618.1818181818182" y="402" text-anchor="middle" fill="#666666">160</text>
+<text x="752.7272727272727" y="402" text-anchor="middle" fill="#666666">200</text>
+<text x="18" y="217.0" fill="#666666" transform="rotate(-90 18 217.0)" text-anchor="middle">input + output tokens per second per GPU</text>
+<polyline points="313.8,71.8 443.6,117.3 486.7,148.2 542.8,165.0 750.0,244.4" fill="none" stroke="#666666" stroke-width="1.5" stroke-dasharray="5 4"/>
+<circle cx="313.8" cy="71.8" r="4" fill="#ffffff" stroke="#666666" stroke-width="2"/>
+<text x="313.8" y="59.8" text-anchor="middle" fill="#666666" font-size="12">c48</text>
+<circle cx="443.6" cy="117.3" r="4" fill="#ffffff" stroke="#666666" stroke-width="2"/>
+<text x="443.6" y="105.3" text-anchor="middle" fill="#666666" font-size="12">c38</text>
+<circle cx="486.7" cy="148.2" r="4" fill="#ffffff" stroke="#666666" stroke-width="2"/>
+<text x="486.7" y="136.2" text-anchor="middle" fill="#666666" font-size="12">c32</text>
+<circle cx="542.8" cy="165.0" r="4" fill="#ffffff" stroke="#666666" stroke-width="2"/>
+<text x="542.8" y="153.0" text-anchor="middle" fill="#666666" font-size="12">c28</text>
+<circle cx="750.0" cy="244.4" r="4" fill="#ffffff" stroke="#666666" stroke-width="2"/>
+<text x="750.0" y="232.4" text-anchor="middle" fill="#666666" font-size="12">c16</text>
+<circle cx="446.6" cy="110.7" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="349.1" cy="134.6" r="6" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<line x1="517.2727272727273" x2="539.2727272727273" y1="66.70000000000002" y2="66.70000000000002" stroke="#666666" stroke-width="1.5" stroke-dasharray="4 3"/>
+<circle cx="528.2727272727273" cy="66.70000000000002" r="4" fill="#ffffff" stroke="#666666" stroke-width="2"/>
+<text x="547.2727272727273" y="70.70000000000002" fill="#191919">InferenceX published, by sessions (c)</text>
+<circle cx="528.2727272727273" cy="88.70000000000002" r="6" fill="#257de0"/>
+<text x="547.2727272727273" y="92.70000000000002" fill="#191919">Modelplane, simulated acceptance, c38</text>
+<circle cx="528.2727272727273" cy="110.70000000000002" r="6" fill="#00b894"/>
+<text x="547.2727272727273" y="114.70000000000002" fill="#191919">Modelplane, natural acceptance, c38</text>
+</svg>
