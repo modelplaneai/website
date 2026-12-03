@@ -259,12 +259,20 @@ throughput at 96% of that speed per user. Throughput over the run:
 
 ![Throughput per GPU over the run for Muse and Ergo, with InferenceX's Muse number as a dashed line](/blog/muse-and-ergo-on-spot-b300/throughput.svg)
 
+Speed per user above is the median. The slowest tenth of requests streamed at
+80 tokens per second or faster on Muse and 72 on Ergo across the run. Muse held
+that steady. Ergo's dipped to 33 in minutes 5 to 10, when new requests
+arrived fastest:
+
+![p90 interactivity over the run for Muse and Ergo](/blog/muse-and-ergo-on-spot-b300/interactivity-p90.svg)
+
 Muse's first token takes longer at the tail because the recipe caps the engine
 at 16 running requests, so with 38 sessions some requests queue before
 prefill. Ergo has no published B300 number to compare against yet.
 
 The per-minute data and the summary are in
-[`throughput-per-minute.csv`](/blog/muse-and-ergo-on-spot-b300/throughput-per-minute.csv)
+[`throughput-per-minute.csv`](/blog/muse-and-ergo-on-spot-b300/throughput-per-minute.csv),
+[`interactivity-p90-per-minute.csv`](/blog/muse-and-ergo-on-spot-b300/interactivity-p90-per-minute.csv)
 and [`results.csv`](/blog/muse-and-ergo-on-spot-b300/results.csv).
 
 ## What we hit
