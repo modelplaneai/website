@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 420" font-family="Inter, system-ui, sans-serif" font-size="13">
+<rect width="820" height="420" fill="#ffffff"/>
+<text x="70" y="24" fill="#191919" font-size="15" font-weight="600">Input + output tokens per second per GPU, SemiAnalysis AgentX, in-cluster</text>
+<line x1="70" x2="670" y1="370.0" y2="370.0" stroke="#e6e6e6"/>
+<text x="62" y="374.0" text-anchor="end" fill="#666666">0k</text>
+<line x1="70" x2="670" y1="316.6666666666667" y2="316.6666666666667" stroke="#e6e6e6"/>
+<text x="62" y="320.6666666666667" text-anchor="end" fill="#666666">10k</text>
+<line x1="70" x2="670" y1="263.33333333333337" y2="263.33333333333337" stroke="#e6e6e6"/>
+<text x="62" y="267.33333333333337" text-anchor="end" fill="#666666">20k</text>
+<line x1="70" x2="670" y1="210.0" y2="210.0" stroke="#e6e6e6"/>
+<text x="62" y="214.0" text-anchor="end" fill="#666666">30k</text>
+<line x1="70" x2="670" y1="156.66666666666669" y2="156.66666666666669" stroke="#e6e6e6"/>
+<text x="62" y="160.66666666666669" text-anchor="end" fill="#666666">40k</text>
+<line x1="70" x2="670" y1="103.33333333333331" y2="103.33333333333331" stroke="#e6e6e6"/>
+<text x="62" y="107.33333333333331" text-anchor="end" fill="#666666">50k</text>
+<line x1="70" x2="670" y1="50.0" y2="50.0" stroke="#e6e6e6"/>
+<text x="62" y="54.0" text-anchor="end" fill="#666666">60k</text>
+<text x="70.0" y="388" text-anchor="middle" fill="#666666">0</text>
+<text x="177.14285714285714" y="388" text-anchor="middle" fill="#666666">10</text>
+<text x="284.2857142857143" y="388" text-anchor="middle" fill="#666666">20</text>
+<text x="391.42857142857144" y="388" text-anchor="middle" fill="#666666">30</text>
+<text x="498.57142857142856" y="388" text-anchor="middle" fill="#666666">40</text>
+<text x="605.7142857142858" y="388" text-anchor="middle" fill="#666666">50</text>
+<text x="370.0" y="410" text-anchor="middle" fill="#666666">minutes into the run</text>
+<line x1="70" x2="670" y1="98.53333333333332" y2="98.53333333333332" stroke="#666666" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="678" y="102.53333333333332" fill="#666666">InferenceX, Muse</text>
+<polyline points="80.7,238.5 102.1,203.7 123.6,130.4 145.0,81.8 166.4,83.7 187.9,90.2 209.3,170.5 230.7,180.3 252.1,213.7 273.6,142.1 295.0,163.7 316.4,132.7 337.9,173.2 359.3,184.1 380.7,136.8 402.1,142.0 423.6,134.7 445.0,120.2 466.4,138.9 487.9,97.8 509.3,45.2 530.7,69.6 552.1,62.4 573.6,142.6 595.0,111.0 616.4,64.9 637.9,69.4 659.3,141.7" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="659.3" cy="141.7" r="4" fill="#257de0" stroke="#fff" stroke-width="2"/>
+<text x="678" y="145.73377150899137" fill="#191919">Muse, 4 GPUs</text>
+<polyline points="80.7,287.9 102.1,275.8 123.6,257.7 145.0,139.5 166.4,188.3 187.9,214.4 209.3,246.0 230.7,268.6 252.1,228.8 273.6,217.1 295.0,215.2 316.4,191.3 337.9,174.7 359.3,206.0 380.7,187.9 402.1,194.3 423.6,158.1 445.0,150.6 466.4,171.2 487.9,204.2 509.3,224.2 530.7,220.3 552.1,183.9 573.6,204.2 595.0,241.7 616.4,196.0 637.9,185.1 659.3,180.4" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="659.3" cy="180.4" r="4" fill="#f47230" stroke="#fff" stroke-width="2"/>
+<text x="678" y="184.4052468255621" fill="#191919">Ergo, 8 GPUs</text>
+</svg>
