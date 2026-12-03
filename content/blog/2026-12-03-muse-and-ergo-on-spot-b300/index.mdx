@@ -1,6 +1,6 @@
 ---
-title: "Muse Spark Open and Ergo on day zero, on Spot B300s"
-description: "Meta's Muse Spark Open and Amazon's Ergo run on Modelplane on a bring-your-own EKS cluster of Spot B300s. We ran SemiAnalysis's AgentX benchmark against both, and Muse reaches 88% of InferenceX's published B300 throughput."
+title: "Ergo on day one, and Muse Spark Open, on Spot B300s"
+description: "Amazon released Ergo on December 1. It ran the next day, with Meta's Muse Spark Open, on a month-old Modelplane build and a bring-your-own EKS cluster of Spot B300s. We ran SemiAnalysis's AgentX benchmark against both, and Muse reaches 88% of InferenceX's published B300 throughput."
 date: "2026-12-03"
 authors:
   - name: "Dennis Ramdass"
@@ -14,15 +14,17 @@ draft: true
 pinned: false
 ---
 
-Meta released [Muse Spark Open](https://huggingface.co/meta-models/Muse-Spark-Open-816B-A42B-NVFP4)
-and Amazon released [Ergo](https://huggingface.co/Amazon-FMR/Ergo). We
-served both with Modelplane on a cluster of AWS Spot B300s we brought
-ourselves, then ran SemiAnalysis's agentic coding benchmark against them. We
-didn't write any Modelplane code to get there.
+Amazon [released Ergo](https://www.aboutamazon.com/amazon-ergo) on December 1.
+We served it the next day, alongside Meta's
+[Muse Spark Open](https://research.meta.ai/blog/muse-spark-open), released
+October 15, on a cluster of AWS Spot B300s we brought ourselves. Both ran on
+the Modelplane build our control plane has run since November 3, between v0.6
+and v0.7, unchanged. Then we ran SemiAnalysis's agentic coding benchmark
+against them.
 
-![Muse streaming 32 requests through Modelplane's gateway](/blog/muse-and-ergo-day-zero/muse-ticker.gif)
+![Muse streaming 32 requests through Modelplane's gateway](/blog/muse-and-ergo-on-spot-b300/muse-ticker.gif)
 
-![Ergo streaming 32 requests through Modelplane's gateway](/blog/muse-and-ergo-day-zero/ergo-ticker.gif)
+![Ergo streaming 32 requests through Modelplane's gateway](/blog/muse-and-ergo-on-spot-b300/ergo-ticker.gif)
 
 ## The models
 
@@ -31,9 +33,10 @@ NVFP4. Ergo is a 1.1T mixture-of-experts with 55B active parameters, in MXFP4,
 with a one million token context. Both target agents: long prompts, tool calls
 and reasoning.
 
-Meta gates Muse Spark Open. Accept Meta's license on its Hugging Face page
+Meta gates Muse Spark Open behind its Muse Model License. Accept it on the
+model's [Hugging Face page](https://huggingface.co/meta-models/Muse-Spark-Open-816B-A42B-NVFP4)
 with the account whose token the engine uses, or the download fails with a
-403. Ergo doesn't need a token.
+403. [Ergo](https://huggingface.co/Amazon-FMR/Ergo) doesn't need a token.
 
 ## Bringing our own cluster
 
@@ -232,9 +235,9 @@ ask the model through the gateway who it is, ask the
 engine which weights it loaded, show the pod's Spot `p6-b300.48xlarge` node
 and its B300s, make a tool call and stream one answer.
 
-![Ergo answering through Modelplane's gateway, with the weights it loaded and the Spot B300 node it runs on](/blog/muse-and-ergo-day-zero/ergo-proof.gif)
+![Ergo answering through Modelplane's gateway, with the weights it loaded and the Spot B300 node it runs on](/blog/muse-and-ergo-on-spot-b300/ergo-proof.gif)
 
-![Muse Spark Open answering through Modelplane's gateway, with the weights it loaded and the Spot B300 node it runs on](/blog/muse-and-ergo-day-zero/muse-proof.gif)
+![Muse Spark Open answering through Modelplane's gateway, with the weights it loaded and the Spot B300 node it runs on](/blog/muse-and-ergo-on-spot-b300/muse-proof.gif)
 
 ## How fast they run
 
@@ -254,15 +257,15 @@ InferenceX reports about 50,900 tokens per second per GPU at about 99 tokens
 per second per user for the same Muse recipe on B300. We measured 88% of that
 throughput at 96% of that speed per user. Throughput over the run:
 
-![Throughput per GPU over the run for Muse and Ergo, with InferenceX's Muse number as a dashed line](/blog/muse-and-ergo-day-zero/throughput.svg)
+![Throughput per GPU over the run for Muse and Ergo, with InferenceX's Muse number as a dashed line](/blog/muse-and-ergo-on-spot-b300/throughput.svg)
 
 Muse's first token takes longer at the tail because the recipe caps the engine
 at 16 running requests, so with 38 sessions some requests queue before
 prefill. Ergo has no published B300 number to compare against yet.
 
 The per-minute data and the summary are in
-[`throughput-per-minute.csv`](/blog/muse-and-ergo-day-zero/throughput-per-minute.csv)
-and [`results.csv`](/blog/muse-and-ergo-day-zero/results.csv).
+[`throughput-per-minute.csv`](/blog/muse-and-ergo-on-spot-b300/throughput-per-minute.csv)
+and [`results.csv`](/blog/muse-and-ergo-on-spot-b300/results.csv).
 
 ## What we hit
 
