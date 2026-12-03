@@ -170,7 +170,7 @@ spec:
                 - --enable-hierarchical-cache
                 - --hicache-size=250
                 # Omitted for brevity: the remaining flags and environment
-                # variables, which match InferenceX's recipe.
+                # variables, in the recipe linked below.
 ```
 
 </details>
@@ -224,7 +224,7 @@ spec:
                 - '--speculative-config={"method":"dspark","model":"Amazon-FMR/Ergo-dspark","num_speculative_tokens":8}'
                 - --draft-kv-pool
                 # Omitted for brevity: attention and sampling settings and
-                # environment variables.
+                # environment variables, in the recipe linked below.
 ```
 
 </details>
@@ -281,6 +281,8 @@ set of flags in a `ModelDeployment`.
 
 ## Try it
 
-Modelplane is Apache 2.0 at
+The full recipes, with every flag and environment variable, are in the docs:
+[Muse Spark Open](https://docs.modelplane.ai/recipes/muse-spark-open/) and
+[Ergo](https://docs.modelplane.ai/recipes/ergo/). Modelplane is Apache 2.0 at
 [github.com/modelplaneai/modelplane](https://github.com/modelplaneai/modelplane).
 If you run inference across more than one cluster, we'd like your issues.
