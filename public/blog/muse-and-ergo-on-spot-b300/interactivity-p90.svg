@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 420" font-family="Inter, system-ui, sans-serif" font-size="13">
 <rect width="820" height="420" fill="#ffffff"/>
-<text x="70" y="24" fill="#191919" font-size="15" font-weight="600">p90 interactivity: output tokens per second that 90% of requests stream at or above</text>
+<text x="70" y="24" fill="#191919" font-size="15" font-weight="600">p90 interactivity, two-minute bins: output tokens per second 90% of requests reach</text>
 <line x1="70" x2="670" y1="370.0" y2="370.0" stroke="#e6e6e6"/>
 <text x="62" y="374.0" text-anchor="end" fill="#666666">0</text>
 <line x1="70" x2="670" y1="324.28571428571433" y2="324.28571428571433" stroke="#e6e6e6"/>

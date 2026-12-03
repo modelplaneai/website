@@ -1,6 +1,6 @@
 ---
-title: "Ergo on day one, and Muse Spark Open, on Spot B300s"
-description: "Amazon released Ergo on December 1. It ran the next day, with Meta's Muse Spark Open, on a month-old Modelplane build and a bring-your-own EKS cluster of Spot B300s. We ran SemiAnalysis's AgentX benchmark against both, and Muse reaches 88% of InferenceX's published B300 throughput."
+title: "Ergo and Muse Spark Open on Spot B300s"
+description: "Amazon's Ergo, a day after its release, and Meta's Muse Spark Open on Modelplane, on a bring-your-own EKS cluster of Spot B300s, measured with SemiAnalysis's AgentX benchmark."
 date: "2026-12-03"
 authors:
   - name: "Dennis Ramdass"
@@ -14,13 +14,16 @@ draft: true
 pinned: false
 ---
 
-Amazon [released Ergo](https://www.aboutamazon.com/amazon-ergo) on December 1.
-We served it the next day, alongside Meta's
+Amazon [released Ergo](https://www.aboutamazon.com/amazon-ergo) on December 1,
+and we served it on December 2, alongside Meta's
 [Muse Spark Open](https://research.meta.ai/blog/muse-spark-open), released
-October 15, on a cluster of AWS Spot B300s we brought ourselves. Both ran on
-the Modelplane build our control plane has run since November 3, between v0.6
-and v0.7, unchanged. Then we ran SemiAnalysis's agentic coding benchmark
+October 15. Both ran on a cluster of AWS Spot B300s we brought ourselves,
+managed by the Modelplane build our control plane has run since November 3,
+between v0.6 and v0.7. Then we ran SemiAnalysis's agentic coding benchmark
 against them.
+
+These two 60-second demos stream 32 synthetic requests at once to each model
+through Modelplane's gateway:
 
 ![Muse streaming 32 requests through Modelplane's gateway](/blog/muse-and-ergo-on-spot-b300/muse-ticker.gif)
 
@@ -29,20 +32,19 @@ against them.
 ## The models
 
 Muse Spark Open is an 816B mixture-of-experts with 42B active parameters, in
-NVFP4. Ergo is a 1.1T mixture-of-experts with 55B active parameters, in MXFP4,
-with a one million token context. Both target agents: long prompts, tool calls
-and reasoning.
+NVFP4. Ergo is a 1.1T mixture-of-experts with 55B active parameters, in MXFP4.
+Both support a one million token context.
 
 Meta gates Muse Spark Open behind its Muse Model License. Accept it on the
-model's [Hugging Face page](https://huggingface.co/meta-models/Muse-Spark-Open-816B-A42B-NVFP4)
-with the account whose token the engine uses, or the download fails with a
-403. [Ergo](https://huggingface.co/Amazon-FMR/Ergo) doesn't need a token.
+model's [Hugging Face page](https://huggingface.co/meta-models/Muse-Spark-Open-816B-A42B-NVFP4),
+and give the engine a read token from that account.
+[Ergo](https://huggingface.co/Amazon-FMR/Ergo) doesn't need a token.
 
 ## Bringing our own cluster
 
 The B300s we could get were Spot, and Modelplane doesn't provision Spot EKS
-node pools yet. So we made an EKS cluster in us-east-1 with `eksctl`, with a
-Spot `p6-b300.48xlarge` node group, and pointed Modelplane at it. Modelplane
+node pools. So we made an EKS cluster in us-east-1 with `eksctl`, with a Spot
+`p6-b300.48xlarge` node group, and pointed Modelplane at it. Modelplane
 installs its serving stack, including the NVIDIA DRA driver, on an existing
 cluster as it does on one it provisions:
 
@@ -52,7 +54,7 @@ kind: InferenceClass
 metadata:
   name: b300-8x-spot
 spec:
-  description: "EKS p6-b300.48xlarge Spot, 8x NVIDIA B300 288GB"
+  description: "EKS p6-b300.48xlarge Spot, 8x NVIDIA B300"
   devices:
   - name: gpu
     claim: DRA
@@ -81,39 +83,36 @@ spec:
     nodeCount: 2
 ```
 
-It took a few steps outside Modelplane, none of them code:
+We took a few steps outside Modelplane:
 
 - **Device plugin.** `eksctl` installs the NVIDIA device plugin on GPU node
-  groups. It competes with the DRA driver for the GPUs, so we deleted its
-  DaemonSet.
-- **Disk.** Without a `ModelCache` each engine downloads its weights to the
-  node's disk, 533 GB for Muse. A second Muse engine on the same node filled the
-  1.5 TB root volume while both downloaded, and Kubernetes evicted them, so we
-  ran one per node.
-- **Hugging Face token.** Modelplane can't yet copy a token Secret named on a
-  deployment to the workload cluster, so we created the `hf-token` Secret in
-  the namespace Modelplane generates for the engine pods.
-- **Download speed.** The SGLang image lacks `hf_transfer`. Setting
-  `HF_XET_HIGH_PERFORMANCE=1` took Muse's download from about 8 MB/s to about
-  500 MB/s.
+  groups. We removed it before using the DRA driver, since the two shouldn't
+  manage the same GPUs.
+- **Disk.** Without a `ModelCache`, each engine downloads its weights to the
+  node's local disk. We ran one Muse engine per node so that two downloads
+  wouldn't share one disk.
+- **Hugging Face token.** We created the `hf-token` Secret by hand in the
+  namespace Modelplane generates for the engine pods.
+- **Download speed.** Setting `HF_XET_HIGH_PERFORMANCE=1` sped Muse's download
+  from about 8 MB/s to about 500 MB/s.
 
-Spot capacity is part of
-[a capability baseline for every provider](https://github.com/modelplaneai/modelplane/issues/697).
-[Detecting what an existing cluster already runs](https://github.com/modelplaneai/modelplane/issues/436)
-covers the device plugin. [Serving weights from storage you control](https://github.com/modelplaneai/modelplane/issues/698)
-covers the disk, token and download steps.
+Open issues propose removing these steps:
+[Spot capacity on every provider](https://github.com/modelplaneai/modelplane/issues/697),
+[preflight checks for stacks a cluster already runs](https://github.com/modelplaneai/modelplane/issues/436),
+and [staging weights to storage you control](https://github.com/modelplaneai/modelplane/issues/698).
 
 ## Deploying them
 
-Muse runs on SGLang with the configuration from SemiAnalysis's
-[InferenceX](https://github.com/SemiAnalysisAI/InferenceX) for B300: four
-GPUs per engine, DFlash speculative decoding and HiCache, which offloads KV
-cache to host memory. Ergo runs on a vLLM nightly across all eight GPUs, with
-DSpark speculative decoding. Each is one `ModelDeployment` using the engine's
-own image and flags as published.
+Muse runs on SGLang with a configuration adapted from SemiAnalysis's
+[InferenceX](https://github.com/SemiAnalysisAI/InferenceX) B300 recipe at 38
+sessions: four GPUs per engine, DFlash speculative decoding and HiCache, which
+offloads KV cache to host memory. Ergo runs on a vLLM nightly across all eight
+GPUs, adapted from [vLLM's B300 preset](https://recipes.vllm.ai/Amazon-FMR/Ergo),
+with DSpark speculative decoding. Each is one `ModelDeployment`. These are
+excerpts. The full manifests are in the recipes linked at the end.
 
 <details>
-<summary>Muse Spark Open on SGLang, four B300s</summary>
+<summary>Muse Spark Open on SGLang, four B300s (excerpt)</summary>
 
 ```yaml
 apiVersion: modelplane.ai/v1alpha1
@@ -145,38 +144,27 @@ spec:
                 command: ["python3", "-m", "sglang.launch_server"]
                 args:
                 - --model-path=meta-models/Muse-Spark-Open-816B-A42B-NVFP4
+                - --revision=75271573ed1e94a216d2e69a988c3354a4b69208
                 - --served-model-name=$(MODELPLANE_SERVED_MODEL_NAME)
-                - --host=0.0.0.0
-                - --port=8000
-                - --trust-remote-code
                 - --tensor-parallel-size=4
                 - --expert-parallel-size=4
                 - --quantization=modelopt_fp4
-                - --moe-runner-backend=flashinfer_trtllm
-                - --kv-cache-dtype=fp8_e4m3
-                - --attention-backend=trtllm_mha
-                - --page-size=128
                 - --speculative-algorithm=DFLASH
                 - --speculative-draft-model-path=RadixArk/Muse-Spark-Open-DFlash2
                 - --speculative-num-draft-tokens=8
-                - --speculative-use-block-verification
                 - --reasoning-parser=muse
                 - --tool-call-parser=muse
-                - --mem-fraction-static=0.92
                 - --max-running-requests=16
-                - --cuda-graph-max-bs-decode=76
-                - --chunked-prefill-size=16384
-                - --schedule-policy=shortest-prefill-first
                 - --enable-hierarchical-cache
                 - --hicache-size=250
-                # Omitted for brevity: the remaining flags and environment
-                # variables, in the recipe linked below.
+                # Omitted: the remaining kernel, scheduler and cache flags and
+                # environment variables.
 ```
 
 </details>
 
 <details>
-<summary>Ergo on vLLM, eight B300s</summary>
+<summary>Ergo on vLLM, eight B300s (excerpt)</summary>
 
 ```yaml
 apiVersion: modelplane.ai/v1alpha1
@@ -203,94 +191,96 @@ spec:
             spec:
               containers:
               - name: engine
-                # vLLM nightly, 2026-12-01
+                # vllm/vllm-openai:amazon-fmr-ergo, 2026-12-01
                 image: vllm/vllm-openai@sha256:ce9a16ef7397842efaaaed5eaf41ac81a8c7eda3514bee23ebd9f8ffbe36b40b
                 command: ["vllm", "serve"]
                 args:
                 - Amazon-FMR/Ergo
+                - --revision=746d7568105afa62f08e88f7632cef007897e1be
                 - --served-model-name=$(MODELPLANE_SERVED_MODEL_NAME)
-                - --host=0.0.0.0
-                - --port=8000
                 - --tensor-parallel-size=8
                 - --enable-expert-parallel
                 - --max-model-len=1048576
-                - --max-num-seqs=64
                 - --enable-prefix-caching
                 - --kv-cache-dtype=fp8
-                - --moe-backend=deep_gemm_mega_moe
                 - --enable-auto-tool-choice
                 - --tool-call-parser=ergo
                 - --reasoning-parser=ergo
-                - '--speculative-config={"method":"dspark","model":"Amazon-FMR/Ergo-dspark","num_speculative_tokens":8}'
+                - '--speculative-config={"method":"dspark","model":"Amazon-FMR/Ergo-dspark","num_speculative_tokens":8,"attention_backend":"FLASH_ATTN","draft_sample_method":"probabilistic","rejection_sample_method":"block"}'
                 - --draft-kv-pool
-                # Omitted for brevity: attention and sampling settings and
-                # environment variables, in the recipe linked below.
+                # Omitted: the remaining kernel, batching and attention flags
+                # and environment variables.
 ```
 
 </details>
 
 A `ModelService` puts each behind Modelplane's gateway, on the same
-OpenAI-compatible endpoint as the rest of the fleet. In each recording below we
-ask the model through the gateway who it is, ask the
-engine which weights it loaded, show the pod's Spot `p6-b300.48xlarge` node
-and its B300s, make a tool call and stream one answer.
+OpenAI-compatible endpoint as the rest of the fleet. Each recording below
+shows a response through the gateway, what the engine serves, the pod's Spot
+node and its B300s, a tool call and a streamed answer.
 
-![Ergo answering through Modelplane's gateway, with the weights it loaded and the Spot B300 node it runs on](/blog/muse-and-ergo-on-spot-b300/ergo-proof.gif)
+![Ergo answering through Modelplane's gateway on a Spot B300 node](/blog/muse-and-ergo-on-spot-b300/ergo-proof.gif)
 
-![Muse Spark Open answering through Modelplane's gateway, with the weights it loaded and the Spot B300 node it runs on](/blog/muse-and-ergo-on-spot-b300/muse-proof.gif)
+![Muse Spark Open answering through Modelplane's gateway on a Spot B300 node](/blog/muse-and-ergo-on-spot-b300/muse-proof.gif)
 
 ## How fast they run
 
 We used SemiAnalysis's [AgentX](https://pypi.org/project/agentx-harness/)
 harness and its public agentic coding traces. AgentX replays recorded coding
-sessions, so most input tokens hit the prefix cache, and it reports throughput
-per GPU against speed per user. We ran Muse at 38 concurrent sessions, InferenceX's B300 point
-for this recipe, and Ergo at 41. The client ran in a pod in the same cluster,
-calling the engines directly, for an hour each.
+sessions. In our runs about 97% of input tokens were prefix-cache hits. We ran
+Muse at 38 concurrent sessions, InferenceX's B300 point for this recipe, and
+Ergo at 41, each for an hour. The client ran in a pod in the same cluster and
+called the engines directly, bypassing the gateway, as InferenceX does.
 
-| Model | GPUs | Sessions | Requests (Errors) | Input + Output tok/s per GPU | Output tok/s per User | First Token p50 / p90 |
-|---|---:|---:|---:|---:|---:|---:|
-| Muse Spark Open, SGLang | 4 | 38 | 4,178 (1) | 44,806 | 95.1 | 2.3 s / 7.9 s |
-| Ergo, vLLM | 8 | 41 | 5,500 (1) | 30,838 | 117.5 | 0.16 s / 0.49 s |
+The table counts successful requests over the hour. Interactivity is output
+tokens per second for one request, from its inter-token latency. InferenceX
+reports the p90, the speed 90% of requests reach.
 
-InferenceX reports about 50,900 tokens per second per GPU at about 99 tokens
-per second per user for the same Muse recipe on B300. We measured 88% of that
-throughput at 96% of that speed per user. Throughput over the run:
+| Model | GPUs | Sessions | Requests (Errors) | Input + Output tok/s per GPU | Output tok/s per GPU | Interactivity p90 / Median | First Token p50 / p90 / p99 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Muse Spark Open, SGLang | 4 | 38 | 4,178 (1) | 44,806 | 305 | 80 / 95 | 2.3 / 7.9 / 88 s |
+| Ergo, vLLM | 8 | 41 | 5,500 (1) | 30,838 | 206 | 72 / 118 | 0.16 / 0.49 / 5.1 s |
 
-![Throughput per GPU over the run for Muse and Ergo, with InferenceX's Muse number as a dashed line](/blog/muse-and-ergo-on-spot-b300/throughput.svg)
+InferenceX's [published B300 point](https://inferencex.semianalysis.com/infx/inference?g_model=Muse-Spark-Open&g_rundate=2026-11-21&g_runid=44439972821&i_gpus=b300_sglang&i_prec=fp4&i_seq=agentic-traces)
+for this recipe at 38 sessions is 47,916 input and output tokens per second
+per GPU, at p90 interactivity of 108 and a p90 first token of 5.4 s. We
+measured 94% of that throughput, at lower p90 interactivity and a slower p90
+first token. We haven't found the cause of the gap yet. We didn't find a comparable
+public AgentX result for Ergo on B300.
 
-Speed per user above is the median. The slowest tenth of requests streamed at
-80 tokens per second or faster on Muse and 72 on Ergo across the run. Muse held
-that steady. Ergo's dipped to 33 in minutes 5 to 10, when new requests
-arrived fastest:
+![Estimated input and output tokens per second per GPU over the run, in two-minute bins, with InferenceX's Muse point as a dashed line](/blog/muse-and-ergo-on-spot-b300/throughput.svg)
 
-![p90 interactivity over the run for Muse and Ergo](/blog/muse-and-ergo-on-spot-b300/interactivity-p90.svg)
+Data: [two-minute bins (CSV)](/blog/muse-and-ergo-on-spot-b300/throughput-2min.csv) ·
+[script](/blog/muse-and-ergo-on-spot-b300/blogchart.py) ·
+raw AgentX exports for [Muse](/blog/muse-and-ergo-on-spot-b300/agentx-muse.jsonl.gz)
+and [Ergo](/blog/muse-and-ergo-on-spot-b300/agentx-ergo.jsonl.gz)
 
-Muse's first token takes longer at the tail because the recipe caps the engine
-at 16 running requests, so with 38 sessions some requests queue before
-prefill. Ergo has no published B300 number to compare against yet.
+Muse held its p90 interactivity steady. Ergo's dipped to 33 in minutes 5 to
+10, when new requests arrived fastest:
 
-The per-minute data and the summary are in
-[`throughput-per-minute.csv`](/blog/muse-and-ergo-on-spot-b300/throughput-per-minute.csv),
-[`interactivity-p90-per-minute.csv`](/blog/muse-and-ergo-on-spot-b300/interactivity-p90-per-minute.csv)
-and [`results.csv`](/blog/muse-and-ergo-on-spot-b300/results.csv).
+![p90 interactivity over the run in two-minute bins](/blog/muse-and-ergo-on-spot-b300/interactivity-p90.svg)
+
+Data: [two-minute bins (CSV)](/blog/muse-and-ergo-on-spot-b300/interactivity-p90-2min.csv) ·
+[script](/blog/muse-and-ergo-on-spot-b300/interactivitychart.py) ·
+[summary (CSV)](/blog/muse-and-ergo-on-spot-b300/results.csv)
+
+The recipe caps Muse's engine at 16 running requests against 38 sessions, so
+queueing may account for part of its first-token tail.
 
 ## What we hit
 
-Moving Muse from eight GPUs to four tripped one Modelplane bug: the
-`ResourceClaimTemplate` for the old GPU count wasn't deleted and blocked the
-new engine. Deleting it fixed the deployment, and
+Moving Muse from eight GPUs to four tripped one Modelplane bug. The old
+`ResourceClaimTemplate` still requested eight GPUs per pod, so one of the new
+four-GPU pods stayed Pending. Deleting the template let it schedule.
 [modelplane#710](https://github.com/modelplaneai/modelplane/issues/710) tracks
 the fix.
 
-Everything else was engine work on the engine's schedule. Muse needed a recent
-SGLang nightly and Ergo a vLLM nightly. On Modelplane each was an image and a
-set of flags in a `ModelDeployment`.
+Muse needed a recent SGLang nightly and Ergo a vLLM nightly. On Modelplane each
+was an image and a set of flags in a `ModelDeployment`.
 
 ## Try it
 
-The full recipes, with every flag and environment variable, are in the docs:
+The full recipes are in the docs:
 [Muse Spark Open](https://docs.modelplane.ai/recipes/muse-spark-open/) and
 [Ergo](https://docs.modelplane.ai/recipes/ergo/). Modelplane is Apache 2.0 at
 [github.com/modelplaneai/modelplane](https://github.com/modelplaneai/modelplane).
-If you run inference across more than one cluster, we'd like your issues.

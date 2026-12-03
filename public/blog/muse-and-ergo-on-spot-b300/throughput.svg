@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 420" font-family="Inter, system-ui, sans-serif" font-size="13">
 <rect width="820" height="420" fill="#ffffff"/>
-<text x="70" y="24" fill="#191919" font-size="15" font-weight="600">Input + output tokens per second per GPU, SemiAnalysis AgentX, in-cluster</text>
+<text x="70" y="24" fill="#191919" font-size="15" font-weight="600">Estimated input + output tokens per second per GPU, two-minute bins, SemiAnalysis AgentX</text>
 <line x1="70" x2="670" y1="370.0" y2="370.0" stroke="#e6e6e6"/>
 <text x="62" y="374.0" text-anchor="end" fill="#666666">0k</text>
 <line x1="70" x2="670" y1="316.6666666666667" y2="316.6666666666667" stroke="#e6e6e6"/>
@@ -23,8 +23,8 @@
 <text x="570.0" y="388" text-anchor="middle" fill="#666666">50</text>
 <text x="670.0" y="388" text-anchor="middle" fill="#666666">60</text>
 <text x="370.0" y="410" text-anchor="middle" fill="#666666">minutes into the run</text>
-<line x1="70" x2="670" y1="98.53333333333332" y2="98.53333333333332" stroke="#666666" stroke-width="1.5" stroke-dasharray="5 4"/>
-<text x="678" y="102.53333333333332" fill="#666666">InferenceX, Muse</text>
+<line x1="70" x2="670" y1="114.44800000000001" y2="114.44800000000001" stroke="#666666" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="678" y="118.44800000000001" fill="#666666">InferenceX Muse, c38</text>
 <polyline points="80.0,238.5 100.0,203.7 120.0,130.4 140.0,81.8 160.0,83.7 180.0,90.2 200.0,170.5 220.0,180.3 240.0,213.7 260.0,142.1 280.0,163.7 300.0,132.7 320.0,173.2 340.0,184.1 360.0,136.8 380.0,142.0 400.0,134.7 420.0,120.2 440.0,138.9 460.0,97.8 480.0,45.2 500.0,69.6 520.0,62.4 540.0,142.6 560.0,111.0 580.0,64.9 600.0,69.4 620.0,140.5 640.0,81.8 660.0,154.1" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round"/>
 <circle cx="660.0" cy="154.1" r="4" fill="#257de0" stroke="#fff" stroke-width="2"/>
 <text x="682" y="153.2" fill="#191919">Muse, 4 GPUs</text>
