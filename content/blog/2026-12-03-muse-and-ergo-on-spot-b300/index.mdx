@@ -246,23 +246,25 @@ so every submission assumes the same draft quality. Their
 sets it with `SGLANG_SIMULATE_ACC_LEN=4.05`,
 `SGLANG_SIMULATE_ACC_METHOD=match-expected` and
 `SGLANG_SIMULATE_ACC_TOKEN_MODE=real-draft-token`. We ran Muse once with those
-settings and once with natural acceptance, which averaged 3.4 in our engine
-logs over a 40-minute repeat. Simulated acceptance keeps draft tokens even when
-they're wrong, so it's for benchmarks only. The natural run is what users get.
+settings and once with real speculative decoding, where acceptance averaged
+3.4 in our engine logs over a 40-minute repeat. Both runs replay the same real
+traces. Only the speculative decoding differs. The simulated mode keeps draft
+tokens even when they're wrong, so it's for benchmarks only. Users get the real
+mode.
 
 **Muse Spark Open** · SGLang on 4 of a node's 8 B300s · 38 sessions
 
-| Run | Acceptance | Tokens/s per GPU | Output tokens/s per GPU | p90 interactivity | p90 first token |
+| Run | Speculative decoding | Tokens/s per GPU | Output tokens/s per GPU | p90 interactivity | p90 first token |
 |:---|:---|---:|---:|---:|---:|
-| InferenceX, published | simulated, 4.05 | 47,916 | 325 | 108 tok/s | 5.4 s |
-| Modelplane | simulated, 4.05 | **49,097** | **331** | **109 tok/s** | **5.4 s** |
-| Modelplane | natural, ~3.4 | 44,806 | 305 | 80 tok/s | 7.9 s |
+| InferenceX, published | simulated, 4.05 accepted | 47,916 | 325 | 108 tok/s | 5.4 s |
+| Modelplane | simulated, 4.05 accepted | **49,097** | **331** | **109 tok/s** | **5.4 s** |
+| Modelplane | real, ~3.4 accepted | 44,806 | 305 | 80 tok/s | 7.9 s |
 
 **Ergo** · vLLM on all 8 B300s · 41 sessions
 
-| Run | Acceptance | Tokens/s per GPU | Output tokens/s per GPU | p90 interactivity | p90 first token |
+| Run | Speculative decoding | Tokens/s per GPU | Output tokens/s per GPU | p90 interactivity | p90 first token |
 |:---|:---|---:|---:|---:|---:|
-| Modelplane | natural | **30,838** | **206** | **72 tok/s** | **0.5 s** |
+| Modelplane | real | **30,838** | **206** | **72 tok/s** | **0.5 s** |
 
 Tokens per second per GPU counts input and output tokens, cached input
 included, from successful requests over the hour, divided by the engine's
@@ -272,10 +274,10 @@ is the first streamed token, reasoning included. Each run had one failed
 request out of 4,463, 4,178 and 5,500 attempts. Medians and p99s are in the
 [summary](/blog/muse-and-ergo-on-spot-b300/results.csv). Each row is one run.
 
-With InferenceX's acceptance setting, our Muse run measured 102% of the
+With InferenceX's simulated speculative decoding, our Muse run measured 102% of the
 [published throughput](https://inferencex.semianalysis.com/infx/inference?g_model=Muse-Spark-Open&g_rundate=2026-11-21&g_runid=44439972821&i_gpus=b300_sglang&i_prec=fp4&i_seq=agentic-traces)
-at the same p90 interactivity and first token. With natural acceptance it
-measured 94% of the throughput, and p90 interactivity fell to 80. We didn't
+at the same p90 interactivity and first token. With real speculative decoding
+it measured 94% of the throughput, and p90 interactivity fell to 80. We didn't
 find a comparable public AgentX result for Ergo on B300.
 
 The chart puts both Muse runs on InferenceX's published B300 results for this
@@ -297,7 +299,7 @@ Data: [summary](/blog/muse-and-ergo-on-spot-b300/results.csv) ·
 [chart script](/blog/muse-and-ergo-on-spot-b300/blogcharts.py) ·
 raw AgentX exports for Muse
 ([simulated](/blog/muse-and-ergo-on-spot-b300/agentx-muse-simulated.jsonl.gz),
-[natural](/blog/muse-and-ergo-on-spot-b300/agentx-muse.jsonl.gz))
+[real](/blog/muse-and-ergo-on-spot-b300/agentx-muse.jsonl.gz))
 and [Ergo](/blog/muse-and-ergo-on-spot-b300/agentx-ergo.jsonl.gz)
 
 The Muse recipe caps the engine at 16 running requests. Queueing behind that

@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 420" font-family="Inter, system-ui, sans-serif" font-size="13">
-<rect width="880" height="420" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 420" font-family="Inter, system-ui, sans-serif" font-size="13">
+<rect width="940" height="420" fill="#ffffff"/>
 <text x="70" y="24" fill="#191919" font-size="15" font-weight="600">p90 interactivity, two-minute bins: output tokens per second 90% of requests reach</text>
-<text x="380.0" y="410" text-anchor="middle" fill="#666666">minutes into the hour</text>
+<text x="410.0" y="410" text-anchor="middle" fill="#666666">minutes into the hour</text>
 <line x1="70" x2="670" y1="370.0" y2="370.0" stroke="#e6e6e6"/>
 <text x="62" y="374.0" text-anchor="end" fill="#666666">0</text>
 <line x1="70" x2="670" y1="330.0" y2="330.0" stroke="#e6e6e6"/>
@@ -35,11 +35,11 @@
 <polyline points="80.0,132.0 100.0,155.7 120.0,303.7 140.0,260.7 160.0,254.0 180.0,223.3 200.0,190.3 220.0,141.0 240.0,152.1 260.0,209.9 280.0,193.5 300.0,225.4 320.0,214.0 340.0,179.2 360.0,210.2 380.0,238.6 400.0,221.8 420.0,192.4 440.0,193.5 460.0,169.3 480.0,202.8 500.0,205.5 520.0,167.5 540.0,186.5 560.0,159.5 580.0,198.2 600.0,196.9 620.0,212.4 640.0,227.4 660.0,259.0" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round"/>
 <circle cx="660.0" cy="259.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
 <line x1="680" x2="696" y1="144.9" y2="144.9" stroke="#257de0" stroke-width="3"/>
-<text x="702" y="148.9" fill="#191919">Muse, simulated</text>
+<text x="702" y="148.9" fill="#191919">Muse, spec decode simulated</text>
 <line x1="680" x2="696" y1="217.5" y2="217.5" stroke="#00b894" stroke-width="3"/>
-<text x="702" y="221.5" fill="#191919">Muse, natural</text>
+<text x="702" y="221.5" fill="#191919">Muse, spec decode real</text>
 <line x1="680" x2="696" y1="259.0" y2="259.0" stroke="#f47230" stroke-width="3"/>
-<text x="702" y="263.0" fill="#191919">Ergo, natural</text>
+<text x="702" y="263.0" fill="#191919">Ergo, spec decode real</text>
 <line x1="680" x2="696" y1="160.9" y2="160.9" stroke="#666666" stroke-width="1.5" stroke-dasharray="4 3"/>
 <text x="702" y="164.9" fill="#666666">InferenceX c38, whole run</text>
 </svg>

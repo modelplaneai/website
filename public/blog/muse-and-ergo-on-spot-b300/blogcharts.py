@@ -78,7 +78,7 @@ def spread(ys, gap=16):  # keep end labels at least `gap` px apart
 
 
 def timeseries(runs, key, ymax, ystep, fmt, ref, ref_label, title, path):
-    W, H, L, R, T, Bm = 880, 420, 70, 210, 50, 50
+    W, H, L, R, T, Bm = 940, 420, 70, 270, 50, 50
     n = max(len(r[key]) for _, _, r in runs)
     X = lambda m: L + m / (n * B / 60) * (W - L - R)
     Y = lambda y: T + (1 - y / ymax) * (H - T - Bm)
@@ -125,10 +125,10 @@ def pareto(points, path):
         o.append(f'<text x="{X(x):.1f}" y="{Y(y) - 12:.1f}" text-anchor="middle" fill="{INK2}" font-size="12">c{c}</text>')
     for name, color, x, y in points:
         o.append(f'<circle cx="{X(x):.1f}" cy="{Y(y):.1f}" r="6" fill="{color}" stroke="{BG}" stroke-width="2"/>')
-    lx, ly = X(130), Y(57000)  # legend in the empty upper right
+    lx, ly = X(4), Y(22000)  # legend in the empty lower left
     o.append(f'<line x1="{lx}" x2="{lx + 22}" y1="{ly}" y2="{ly}" stroke="{INK2}" stroke-width="1.5" stroke-dasharray="4 3"/>')
     o.append(f'<circle cx="{lx + 11}" cy="{ly}" r="4" fill="{BG}" stroke="{INK2}" stroke-width="2"/>')
-    o.append(f'<text x="{lx + 30}" y="{ly + 4}" fill="{INK}">InferenceX published, by sessions (c)</text>')
+    o.append(f'<text x="{lx + 30}" y="{ly + 4}" fill="{INK}">InferenceX published, spec decode simulated (4.05)</text>')
     for k, (name, color, _, _) in enumerate(points, 1):
         o.append(f'<circle cx="{lx + 11}" cy="{ly + 22 * k}" r="6" fill="{color}"/>')
         o.append(f'<text x="{lx + 30}" y="{ly + 22 * k + 4}" fill="{INK}">{name}</text>')
@@ -138,13 +138,13 @@ def pareto(points, path):
 
 out = Path(sys.argv[1])
 sim, nat, ergo = load(sys.argv[2], 4), load(sys.argv[3], 4), load(sys.argv[4], 8)
-runs = [("Muse, simulated", COLORS["muse-sim"], sim), ("Muse, natural", COLORS["muse-nat"], nat), ("Ergo, natural", COLORS["ergo"], ergo)]
+runs = [("Muse, spec decode simulated", COLORS["muse-sim"], sim), ("Muse, spec decode real", COLORS["muse-nat"], nat), ("Ergo, spec decode real", COLORS["ergo"], ergo)]
 timeseries(runs, "tput", 80000, 10000, lambda y: f"{y // 1000}k", IX38[2], "InferenceX c38, whole run",
            "Estimated input + output tokens per second per GPU, two-minute bins", out / "throughput.svg")
 timeseries(runs, "p90", 160, 20, str, IX38[1], "InferenceX c38, whole run",
            "p90 interactivity, two-minute bins: output tokens per second 90% of requests reach", out / "interactivity-p90.svg")
-pareto([("Modelplane, simulated acceptance, c38", COLORS["muse-sim"], sim["row"]["interactivity_p90"], sim["row"]["tok_s_per_gpu"]),
-        ("Modelplane, natural acceptance, c38", COLORS["muse-nat"], nat["row"]["interactivity_p90"], nat["row"]["tok_s_per_gpu"])], out / "pareto.svg")
+pareto([("Modelplane, spec decode simulated (4.05), c38", COLORS["muse-sim"], sim["row"]["interactivity_p90"], sim["row"]["tok_s_per_gpu"]),
+        ("Modelplane, spec decode real (~3.4), c38", COLORS["muse-nat"], nat["row"]["interactivity_p90"], nat["row"]["tok_s_per_gpu"])], out / "pareto.svg")
 for key, fname in (("tput", "throughput-2min.csv"), ("p90", "interactivity-p90-2min.csv")):
     with open(out / fname, "w", newline="") as f:
         w = csv.writer(f); w.writerow(["minute"] + [n.lower().replace(", ", "_") for n, _, _ in runs])
@@ -152,8 +152,8 @@ for key, fname in (("tput", "throughput-2min.csv"), ("p90", "interactivity-p90-2
             w.writerow([i * B // 60] + ["" if i >= len(r[key]) or r[key][i] is None else round(r[key][i], 1) for _, _, r in runs])
 with open(out / "results.csv", "w", newline="") as f:
     w = csv.writer(f)
-    meta = [("Muse Spark Open", "SGLang", 38, "simulated 4.05"), ("Muse Spark Open", "SGLang", 38, "natural"), ("Ergo", "vLLM", 41, "natural")]
-    w.writerow(["model", "engine", "sessions", "acceptance"] + list(sim["row"]))
+    meta = [("Muse Spark Open", "SGLang", 38, "spec decode simulated 4.05"), ("Muse Spark Open", "SGLang", 38, "spec decode real"), ("Ergo", "vLLM", 41, "spec decode real")]
+    w.writerow(["model", "engine", "sessions", "speculative_decoding"] + list(sim["row"]))
     for (m, e, c, a), (_, _, r) in zip(meta, runs):
         w.writerow([m, e, c, a] + list(r["row"].values()))
 for n, _, r in runs:

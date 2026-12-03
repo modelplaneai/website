@@ -1,4 +1,4 @@
-minute,muse_simulated,muse_natural,ergo_natural
+minute,muse_spec decode simulated,muse_spec decode real,ergo_spec decode real
 0,26348.3,24650.1,15398.9
 2,34149.8,31186.1,17666.0
 4,47962.5,44929.7,21047.5

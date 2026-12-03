@@ -1,4 +1,4 @@
-model,engine,sessions,acceptance,requests,errors,gpus,tok_s_per_gpu,out_tok_s_per_gpu,interactivity_p90,interactivity_median,ttft_p50_s,ttft_p90_s,ttft_p99_s
-Muse Spark Open,SGLang,38,simulated 4.05,4463,1,4,49097,331,109.0,125.0,2.05,5.35,53.07
-Muse Spark Open,SGLang,38,natural,4178,1,4,44806,305,80.0,95.1,2.26,7.89,87.79
-Ergo,vLLM,41,natural,5500,1,8,30838,206,72.1,117.5,0.16,0.49,5.13
+model,engine,sessions,speculative_decoding,requests,errors,gpus,tok_s_per_gpu,out_tok_s_per_gpu,interactivity_p90,interactivity_median,ttft_p50_s,ttft_p90_s,ttft_p99_s
+Muse Spark Open,SGLang,38,spec decode simulated 4.05,4463,1,4,49097,331,109.0,125.0,2.05,5.35,53.07
+Muse Spark Open,SGLang,38,spec decode real,4178,1,4,44806,305,80.0,95.1,2.26,7.89,87.79
+Ergo,vLLM,41,spec decode real,5500,1,8,30838,206,72.1,117.5,0.16,0.49,5.13
