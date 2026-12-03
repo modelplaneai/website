@@ -15,7 +15,7 @@ import csv, json, sys
 from pathlib import Path
 
 B = 120  # seconds per bin
-# InferenceX, Muse-Spark-Open fp4 agentic-traces on b300_sglang, run 44439972821 (2026-11-21), TP4/EP4 with KV offload,
+# InferenceX, Muse-Spark-Open fp4 agentic-traces on b300_sglang, run 44439972821 (2026-11-21; job logs at github.com/SemiAnalysisAI/InferenceX/actions/runs/44439972821), TP4/EP4 with KV offload,
 # simulated acceptance 4.05: (concurrency, p90 interactivity tok/s/user, input+output tok/s per GPU).
 IX = [(16, 199.2, 25074), (28, 137.6, 39336), (32, 120.9, 42352), (38, 108.1, 47916), (48, 69.5, 56076)]
 IX38 = IX[3]
@@ -139,9 +139,9 @@ def pareto(points, path):
 out = Path(sys.argv[1])
 sim, nat, ergo = load(sys.argv[2], 4), load(sys.argv[3], 4), load(sys.argv[4], 8)
 runs = [("Muse, simulated", COLORS["muse-sim"], sim), ("Muse, natural", COLORS["muse-nat"], nat), ("Ergo, natural", COLORS["ergo"], ergo)]
-timeseries(runs, "tput", 70000, 10000, lambda y: f"{y // 1000}k", IX38[2], "InferenceX Muse, c38",
+timeseries(runs, "tput", 80000, 10000, lambda y: f"{y // 1000}k", IX38[2], "InferenceX c38, whole run",
            "Estimated input + output tokens per second per GPU, two-minute bins", out / "throughput.svg")
-timeseries(runs, "p90", 160, 20, str, IX38[1], "InferenceX Muse, c38",
+timeseries(runs, "p90", 160, 20, str, IX38[1], "InferenceX c38, whole run",
            "p90 interactivity, two-minute bins: output tokens per second 90% of requests reach", out / "interactivity-p90.svg")
 pareto([("Modelplane, simulated acceptance, c38", COLORS["muse-sim"], sim["row"]["interactivity_p90"], sim["row"]["tok_s_per_gpu"]),
         ("Modelplane, natural acceptance, c38", COLORS["muse-nat"], nat["row"]["interactivity_p90"], nat["row"]["tok_s_per_gpu"])], out / "pareto.svg")
