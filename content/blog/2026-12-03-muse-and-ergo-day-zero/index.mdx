@@ -1,6 +1,6 @@
 ---
 title: "Muse Spark Open and Ergo on day zero, on Spot B300s"
-description: "Meta's Muse Spark Open and Amazon's Ergo run on Modelplane on a bring-your-own EKS cluster of Spot B300s. We ran SemiAnalysis's AgentX benchmark against both, and Muse lands near InferenceX's published B300 number."
+description: "Meta's Muse Spark Open and Amazon's Ergo run on Modelplane on a bring-your-own EKS cluster of Spot B300s. We ran SemiAnalysis's AgentX benchmark against both, and Muse reaches 88% of InferenceX's published B300 throughput."
 date: "2026-12-03"
 authors:
   - name: "Dennis Ramdass"
@@ -15,10 +15,10 @@ pinned: false
 ---
 
 Meta released [Muse Spark Open](https://huggingface.co/meta-models/Muse-Spark-Open-816B-A42B-NVFP4)
-and Amazon released [Ergo](https://huggingface.co/Amazon-FMR/Ergo). We ran
-both on Modelplane on a cluster of AWS Spot B300s we brought ourselves, then
-ran SemiAnalysis's agentic coding benchmark against them. We wrote no
-Modelplane code to get there.
+and Amazon released [Ergo](https://huggingface.co/Amazon-FMR/Ergo). We
+served both with Modelplane on a cluster of AWS Spot B300s we brought
+ourselves, then ran SemiAnalysis's agentic coding benchmark against them. We
+didn't write any Modelplane code to get there.
 
 ![Muse streaming 32 requests through Modelplane's gateway](/blog/muse-and-ergo-day-zero/muse-ticker.gif)
 
@@ -26,24 +26,22 @@ Modelplane code to get there.
 
 ## The models
 
-Muse Spark Open is an 816B mixture-of-experts with 42B active parameters,
-in NVFP4. Ergo is a 1.1T mixture-of-experts with 55B active
-parameters, in MXFP4, with a one million token context. Both are open
-weights on Hugging Face, and both target agents: long prompts, tool
-calls and reasoning.
+Muse Spark Open is an 816B mixture-of-experts with 42B active parameters, in
+NVFP4. Ergo is a 1.1T mixture-of-experts with 55B active parameters, in MXFP4,
+with a one million token context. Both target agents: long prompts, tool calls
+and reasoning.
 
-Meta gates Muse Spark Open. Accept Meta's license on its
-[Hugging Face page](https://huggingface.co/meta-models/Muse-Spark-Open-816B-A42B-NVFP4)
-with the account whose token the engine uses, or the download fails with a 403.
-Ergo doesn't need a token.
+Meta gates Muse Spark Open. Accept Meta's license on its Hugging Face page
+with the account whose token the engine uses, or the download fails with a
+403. Ergo doesn't need a token.
 
 ## Bringing our own cluster
 
 The B300s we could get were Spot, and Modelplane doesn't provision Spot EKS
-node pools yet. So we made an EKS cluster in us-east-1 with `eksctl`,
-with a Spot `p6-b300.48xlarge` node group, and pointed Modelplane at it.
-Modelplane installs its serving stack, including the NVIDIA DRA driver, onto a
-cluster it didn't create the same way it does onto one it did:
+node pools yet. So we made an EKS cluster in us-east-1 with `eksctl`, with a
+Spot `p6-b300.48xlarge` node group, and pointed Modelplane at it. Modelplane
+installs its serving stack, including the NVIDIA DRA driver, on an existing
+cluster as it does on one it provisions:
 
 ```yaml
 apiVersion: modelplane.ai/v1alpha1
@@ -80,18 +78,15 @@ spec:
     nodeCount: 2
 ```
 
-Getting there took a few steps outside Modelplane, none of them code:
+It took a few steps outside Modelplane, none of them code:
 
 - **Device plugin.** `eksctl` installs the NVIDIA device plugin on GPU node
   groups. It competes with the DRA driver for the GPUs, so we deleted its
   DaemonSet.
-- **Credentials.** Modelplane reaches an existing cluster through a kubeconfig
-  in a Secret. We used a ServiceAccount token rather than our SSO session, so
-  access didn't expire overnight.
 - **Disk.** Without a `ModelCache` each engine downloads its weights to the
-  node's disk: 533 GB for Muse. We gave the nodes a 1.5 TB root volume. Two
-  engines downloading at once on one node still ran out of ephemeral storage,
-  and Kubernetes evicted them, so we ran one Muse engine per node.
+  node's disk, 533 GB for Muse. A second Muse engine on the same node filled the
+  1.5 TB root volume while both downloaded, and Kubernetes evicted them, so we
+  ran one per node.
 - **Hugging Face token.** Modelplane can't yet copy a token Secret named on a
   deployment to the workload cluster, so we created the `hf-token` Secret in
   the namespace Modelplane generates for the engine pods.
@@ -99,13 +94,11 @@ Getting there took a few steps outside Modelplane, none of them code:
   `HF_XET_HIGH_PERFORMANCE=1` took Muse's download from about 8 MB/s to about
   500 MB/s.
 
-Spot capacity on every provider is part of
-[a common capability baseline](https://github.com/modelplaneai/modelplane/issues/697),
-which would remove the need to bring our own cluster here. Modelplane
-[detecting what an existing cluster already runs](https://github.com/modelplaneai/modelplane/issues/436),
-such as a device plugin, would remove the first step. Serving
-[weights from storage you control](https://github.com/modelplaneai/modelplane/issues/698)
-through a `ModelCache` removes the disk, token and download steps.
+Spot capacity is part of
+[a capability baseline for every provider](https://github.com/modelplaneai/modelplane/issues/697).
+[Detecting what an existing cluster already runs](https://github.com/modelplaneai/modelplane/issues/436)
+covers the device plugin. [Serving weights from storage you control](https://github.com/modelplaneai/modelplane/issues/698)
+covers the disk, token and download steps.
 
 ## Deploying them
 
@@ -234,9 +227,8 @@ spec:
 </details>
 
 A `ModelService` puts each behind Modelplane's gateway, on the same
-OpenAI-compatible endpoint as the rest of the fleet.
-
-In each recording we ask the model through the gateway who it is, ask the
+OpenAI-compatible endpoint as the rest of the fleet. In each recording below we
+ask the model through the gateway who it is, ask the
 engine which weights it loaded, show the pod's Spot `p6-b300.48xlarge` node
 and its B300s, make a tool call and stream one answer.
 
@@ -247,10 +239,9 @@ and its B300s, make a tool call and stream one answer.
 ## How fast they run
 
 We used SemiAnalysis's [AgentX](https://pypi.org/project/agentx-harness/)
-harness and its public agentic coding traces, the same workload behind
-InferenceX's agentic numbers. AgentX replays recorded coding sessions, so most
-input tokens hit the prefix cache, and it reports throughput per GPU against
-speed per user. We ran Muse at 38 concurrent sessions, InferenceX's B300 point
+harness and its public agentic coding traces. AgentX replays recorded coding
+sessions, so most input tokens hit the prefix cache, and it reports throughput
+per GPU against speed per user. We ran Muse at 38 concurrent sessions, InferenceX's B300 point
 for this recipe, and Ergo at 41. The client ran in a pod in the same cluster,
 calling the engines directly, for an hour each.
 
@@ -261,8 +252,7 @@ calling the engines directly, for an hour each.
 
 InferenceX reports about 50,900 tokens per second per GPU at about 99 tokens
 per second per user for the same Muse recipe on B300. We measured 88% of that
-throughput at the same speed per user. The chart shows throughput over the
-run:
+throughput at 96% of that speed per user. Throughput over the run:
 
 ![Throughput per GPU over the run for Muse and Ergo, with InferenceX's Muse number as a dashed line](/blog/muse-and-ergo-day-zero/throughput.svg)
 
@@ -273,10 +263,6 @@ prefill. Ergo has no published B300 number to compare against yet.
 The per-minute data and the summary are in
 [`throughput-per-minute.csv`](/blog/muse-and-ergo-day-zero/throughput-per-minute.csv)
 and [`results.csv`](/blog/muse-and-ergo-day-zero/results.csv).
-
-We also ran the benchmark from a laptop through Modelplane's public gateway.
-Speed per user matched, but the internet path cost throughput. The numbers
-above come from inside the cluster, as InferenceX measures.
 
 ## What we hit
 
