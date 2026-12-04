@@ -24,10 +24,17 @@ called them a new type of LLM. Teams are
 for larger models wherever a step is really a decision, which describes most of
 an agent built as a workflow.
 
-At a small AI event, the founder of a decision-model company gave us a tip: don't
-ask the model the high-level question. Ask the few questions that define it,
-and combine the answers in code. We tried it on a decision model we serve with
-Modelplane.
+The advice from the people building these models is consistent: don't ask the
+model the high-level question. Ask the few questions that define it, and
+combine the answers in code.
+[TypeSafe's documentation](https://docs.typesafe.ai/primitives) recommends one
+question per thing a judgment depends on, weighted in your own code, and the
+[Question-Bottleneck Scoring](https://github.com/finic-ai/question-bottleneck-scoring)
+reference implementation weights plain-language yes/no answers into a score
+you can explain. The idea goes back to
+[Decomposed Prompting](https://arxiv.org/abs/2210.02406), which hands each
+sub-task to its own prompt or to plain code. We tried it on a decision model we
+serve with Modelplane.
 
 ## The setup
 
