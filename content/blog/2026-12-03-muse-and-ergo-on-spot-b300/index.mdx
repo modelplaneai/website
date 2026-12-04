@@ -15,8 +15,8 @@ draft: false
 pinned: true
 ---
 
-*Updated December 4: added vLLM's AgentX results for Ergo, and the per-GPU
-rates behind the demo tickers.*
+*Updated December 4: added vLLM's AgentX results for Ergo with a chart, and
+the per-GPU rates behind the demo tickers.*
 
 Amazon [released Ergo](https://www.aboutamazon.com/amazon-ergo) on December 1,
 and we served it on December 2, alongside Meta's
@@ -296,6 +296,8 @@ and about 25,000 at about 91 at its next point, read from its chart. Our
 41-session run, 30,838 at 72, sits about 5% above a straight line between
 those two points. We measured with real speculative decoding. vLLM's post
 doesn't say which mode it used.
+
+![Throughput per GPU against p90 interactivity: vLLM's published B300 results for Ergo and our run at 41 sessions](/blog/muse-and-ergo-on-spot-b300/pareto-ergo.svg)
 
 The chart plots both Muse runs against InferenceX's published B300 results for this
 recipe, from 16 to 48 sessions:

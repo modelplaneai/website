@@ -5,6 +5,7 @@ Usage: python3 blogcharts.py <outdir> <muse-simulated.jsonl> <muse-natural.jsonl
 Writes:
   pareto.svg                 throughput per GPU against p90 interactivity: InferenceX's published B300 TP4
                              Muse points and our Muse runs at 38 sessions
+  pareto-ergo.svg            the same for Ergo: vLLM's published B300 points and our run at 41 sessions
   throughput.svg / -2min.csv estimated input+output tok/s per GPU over the run, two-minute bins
   interactivity-p90.svg / -2min.csv   p90 interactivity over the run, two-minute bins
   results.csv                one row per run
@@ -19,6 +20,10 @@ B = 120  # seconds per bin
 # simulated acceptance 4.05: (concurrency, p90 interactivity tok/s/user, input+output tok/s per GPU).
 IX = [(16, 199.2, 25074), (28, 137.6, 39336), (32, 120.9, 42352), (38, 108.1, 47916), (48, 69.5, 56076)]
 IX38 = IX[3]
+# vLLM, Ergo MXFP4 on 8x B300 (TP8/EP8), AgentX, from the vLLM project's day-0 announcement on X (2026-12-03):
+# (label, p90 interactivity, input+output tok/s per GPU). c64 and c1's interactivity are stated in the post;
+# the middle point and c1's throughput are read from its chart.
+VLLM_ERGO = [("c64", 41, 35600), ("", 91, 25300), ("c1", 137, 2000)]
 INK, INK2, GRID, BG = "#191919", "#666666", "#e6e6e6", "#ffffff"
 COLORS = {"muse-sim": "#257de0", "muse-nat": "#00b894", "ergo": "#f47230"}
 
@@ -106,29 +111,31 @@ def timeseries(runs, key, ymax, ystep, fmt, ref, ref_label, title, path):
     path.write_text("\n".join(o))
 
 
-def pareto(points, path):
+def pareto(points, path, ref=None, ref_label="InferenceX published, spec decode simulated (4.05)",
+           title="Muse Spark Open on B300 (AgentX): throughput per GPU against p90 interactivity", xmax=220, ymax=60000, legend_y=22000):
     W, H, L, R, T, Bm = 860, 440, 80, 40, 50, 56
-    xmax, ymax = 220, 60000
+    ref = ref or [(f"c{c}", x, y) for c, x, y in IX]
     X = lambda x: L + x / xmax * (W - L - R)
     Y = lambda y: T + (1 - y / ymax) * (H - T - Bm)
-    o = frame(W, H, "Muse Spark Open on B300 (AgentX): throughput per GPU against p90 interactivity", "p90 interactivity, output tokens per second per user")
+    o = frame(W, H, title, "p90 interactivity, output tokens per second per user")
     for y in range(0, ymax + 1, 10000):
         o += [f'<line x1="{L}" x2="{W - R}" y1="{Y(y)}" y2="{Y(y)}" stroke="{GRID}"/>',
               f'<text x="{L - 8}" y="{Y(y) + 4}" text-anchor="end" fill="{INK2}">{y // 1000}k</text>']
-    for x in range(0, xmax + 1, 40):
+    for x in range(0, xmax + 1, 20 if xmax <= 160 else 40):
         o.append(f'<text x="{X(x)}" y="{H - Bm + 18}" text-anchor="middle" fill="{INK2}">{x}</text>')
     o.append(f'<text x="18" y="{(T + H - Bm) / 2}" fill="{INK2}" transform="rotate(-90 18 {(T + H - Bm) / 2})" text-anchor="middle">input + output tokens per second per GPU</text>')
-    ix = sorted(IX, key=lambda p: p[1])
+    ix = sorted(ref, key=lambda p: p[1])
     o.append(f'<polyline points="{" ".join(f"{X(x):.1f},{Y(y):.1f}" for _, x, y in ix)}" fill="none" stroke="{INK2}" stroke-width="1.5" stroke-dasharray="5 4"/>')
     for c, x, y in ix:
         o.append(f'<circle cx="{X(x):.1f}" cy="{Y(y):.1f}" r="4" fill="{BG}" stroke="{INK2}" stroke-width="2"/>')
-        o.append(f'<text x="{X(x):.1f}" y="{Y(y) - 12:.1f}" text-anchor="middle" fill="{INK2}" font-size="12">c{c}</text>')
+        if c:
+            o.append(f'<text x="{X(x):.1f}" y="{Y(y) - 12:.1f}" text-anchor="middle" fill="{INK2}" font-size="12">{c}</text>')
     for name, color, x, y in points:
         o.append(f'<circle cx="{X(x):.1f}" cy="{Y(y):.1f}" r="6" fill="{color}" stroke="{BG}" stroke-width="2"/>')
-    lx, ly = X(4), Y(22000)  # legend in the empty lower left
+    lx, ly = X(xmax / 55), Y(legend_y)  # legend in the empty lower left
     o.append(f'<line x1="{lx}" x2="{lx + 22}" y1="{ly}" y2="{ly}" stroke="{INK2}" stroke-width="1.5" stroke-dasharray="4 3"/>')
     o.append(f'<circle cx="{lx + 11}" cy="{ly}" r="4" fill="{BG}" stroke="{INK2}" stroke-width="2"/>')
-    o.append(f'<text x="{lx + 30}" y="{ly + 4}" fill="{INK}">InferenceX published, spec decode simulated (4.05)</text>')
+    o.append(f'<text x="{lx + 30}" y="{ly + 4}" fill="{INK}">{ref_label}</text>')
     for k, (name, color, _, _) in enumerate(points, 1):
         o.append(f'<circle cx="{lx + 11}" cy="{ly + 22 * k}" r="6" fill="{color}"/>')
         o.append(f'<text x="{lx + 30}" y="{ly + 22 * k + 4}" fill="{INK}">{name}</text>')
@@ -145,6 +152,9 @@ timeseries(runs, "p90", 160, 20, str, IX38[1], "InferenceX c38, whole run",
            "p90 interactivity, two-minute bins: output tokens per second 90% of requests reach", out / "interactivity-p90.svg")
 pareto([("Modelplane, spec decode simulated (4.05), c38", COLORS["muse-sim"], sim["row"]["interactivity_p90"], sim["row"]["tok_s_per_gpu"]),
         ("Modelplane, spec decode real (~3.4), c38", COLORS["muse-nat"], nat["row"]["interactivity_p90"], nat["row"]["tok_s_per_gpu"])], out / "pareto.svg")
+pareto([("Modelplane, vLLM, spec decode real, c41", COLORS["ergo"], ergo["row"]["interactivity_p90"], ergo["row"]["tok_s_per_gpu"])], out / "pareto-ergo.svg",
+       ref=VLLM_ERGO, ref_label="vLLM published (middle point and c1 throughput read from its chart)",
+       title="Ergo on 8x B300 (AgentX): throughput per GPU against p90 interactivity", xmax=160, ymax=40000, legend_y=9000)
 for key, fname in (("tput", "throughput-2min.csv"), ("p90", "interactivity-p90-2min.csv")):
     with open(out / fname, "w", newline="") as f:
         w = csv.writer(f); w.writerow(["minute"] + [n.lower().replace(", ", "_") for n, _, _ in runs])
