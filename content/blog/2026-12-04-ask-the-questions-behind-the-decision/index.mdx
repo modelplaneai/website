@@ -1,0 +1,147 @@
+---
+title: "Ask Decision Models the Questions Behind the Decision"
+description: "Asked whether a support ticket is urgent, a decision model judged tone. Asked the five questions behind urgency and combined by a fixed rule, it got every ticket right at the same latency."
+date: "2026-12-04"
+authors:
+  - name: "Dennis Ramdass"
+    title: "Principal AI Engineer, Upbound"
+    url: "https://github.com/dennis-upbound"
+    avatar: "/authors/dennis.jpg"
+    github: "https://github.com/dennis-upbound"
+    bio: "Dennis is a Principal AI Engineer at Upbound and a core maintainer of Modelplane. He's spent the last two decades on cloud infrastructure and, more recently, AI agents, and is now bringing that work to AI inference with Modelplane."
+tags: ["inference", "models", "agents"]
+draft: true
+pinned: false
+---
+
+Decision models are small language models that answer a fixed question with a
+label or a probability instead of prose. A
+[contact-center study](https://arxiv.org/abs/2611.22949) found that many of
+them match frontier LLMs on classification and judging tasks, with the lowest
+per-request cost among the API models tested, and [Hackaday](https://hackaday.com/2026/10/06/a-new-type-of-llm-on-the-block-decision-making-models/)
+called them a new type of LLM. Teams are
+[swapping them in](https://atomiccurrents.substack.com/p/deciding-on-a-decision-model-to-replace)
+for larger models wherever a step is really a decision, which describes most of
+an agent built as a workflow.
+
+At a small AI event, the founder of a decision-model company gave us a tip: don't
+ask the model the high-level question. Ask the few questions that define it,
+and combine the answers in code. We tried it on a decision model we serve with
+Modelplane.
+
+## The setup
+
+We served
+[OTel-2.0-Decision-26B-A4B](https://huggingface.co/farbodtavakkoli/OTel-2.0-Decision-26B-A4B-4bit),
+a 4-bit Gemma 4 mixture-of-experts tuned to answer with one token, on one
+NVIDIA L40S with vLLM. Each request sets one output token with its log
+probabilities, and the score is the probability of Yes over Yes and No:
+
+```python
+body = {
+    "model": "ml-team/otel-decision-26b-a4b",
+    "max_tokens": 1, "temperature": 0, "logprobs": True, "top_logprobs": 10,
+    "messages": [{"role": "user",
+                  "content": f"{question} Answer Yes or No.\n\nTicket:\n{ticket}"}],
+}
+```
+
+We wrote 16 support tickets and labeled each urgent or not. We scored each
+ticket two ways, three times over.
+
+The first way is one question, *is this support ticket urgent?*
+
+The second is the five questions a support lead would check, combined by the
+rule they'd write down:
+
+```python
+CHECKS = {
+    "outage":   "Is a production or customer-facing service down or badly degraded right now?",
+    "data":     "Does it involve possible data loss, data corruption, or a security exposure?",
+    "blocked":  "Is the customer blocked from their work with no workaround?",
+    "breadth":  "Does it affect many users, or a revenue-critical workflow?",
+    "deadline": "Does the ticket state a concrete deadline or time pressure that is near?",
+}
+
+def urgent(a):
+    return a["outage"] or a["data"] or (a["blocked"] and (a["breadth"] or a["deadline"]))
+```
+
+The calls run in parallel. A ticket costs one round trip either way.
+
+## What happened
+
+| Approach | Accuracy | Decisions that changed across 3 runs | Median latency |
+| --- | --- | --- | --- |
+| One question | 14 of 16 | 0 | 0.48 s |
+| Checks and a rule | 16 of 16 | 0 | 0.55 s |
+
+The one-question approach missed twice, both times in the same direction. It gave
+these tickets a probability of 1.00 of being urgent:
+
+> URGENT!!!! PLEASE HELP ASAP!!! I want to change my profile picture but the
+> upload button is grey. This is so frustrating!!!
+
+> I am extremely unhappy. Why does the annual plan cost more than 12 months of
+> the monthly plan in your pricing table? Explain this immediately.
+
+Asked whether the ticket was urgent, the model judged how the customer sounded.
+Asked whether a service was down, data was at risk, or the customer was blocked,
+it judged what had happened. The first ticket answered yes only to "blocked",
+and the rule doesn't call a blocked customer urgent unless the problem is broad
+or has a deadline. The second answered no to all five.
+
+The checks also caught the quiet ticket. "Not sure if this matters, but the
+nightly database backups for our prod cluster haven't completed since Tuesday"
+sounds like nothing, and it answered yes to data risk.
+
+## Decomposed decisions
+
+**The answers explain the decision.** Each ticket comes back with five answers,
+so the record shows that a ticket was urgent because of data risk and a
+revenue-critical workflow. One probability doesn't say why.
+
+**The rule is policy, and you own it.** If support decides a blocked customer
+with a deadline is urgent even when it affects one user, that's a one-line
+change to `urgent()`, reviewed like any other code. No retraining, and no
+re-prompting a model to weigh things differently.
+
+**Each question is one the model can answer well.** "Is the service down?" is a
+narrow, factual question about the ticket. "Is it urgent?" asks the model to
+invent a policy and apply it in one step. Research on checklist-style
+evaluation reports the same effect: [xList-Hate](https://arxiv.org/abs/2602.05874)
+splits hate-speech detection into ten concept questions and combines the
+answers with a small decision tree, and
+[CheckEval](https://arxiv.org/abs/2403.18771) reports more reliable ratings
+from decomposed yes/no questions than from one overall score.
+
+**Latency and cost barely change.** A decision model returns one token per question,
+and the five calls run at once, so latency barely moved. Prompt tokens are five
+times higher. Put the ticket before the question, and the five prompts share a
+prefix that vLLM's prefix caching computes once.
+
+**It's deterministic where it counts.** No decision changed across the three
+runs in either approach, and the rule doesn't add randomness. Batching can still nudge
+probabilities on GPUs, as
+[Thinking Machines showed](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/).
+In a separate test on this model, vLLM's batch-invariant mode
+(`VLLM_BATCH_INVARIANT=1`) took decision flips across 1,000 repeated
+audit-log events from 3 to 0.
+
+## Caveats
+
+Sixteen hand-labeled tickets make a demonstration. A benchmark needs a public labeled set. The checks
+and the rule are ours, and a different team would write different ones. We
+read the raw Yes probability with a 0.5 threshold. Raw token probabilities
+aren't always calibrated, and
+[calibrating them](https://arxiv.org/abs/2407.01122) comes first if you
+rely on the scores themselves. Small decision models are also
+[weak at long-horizon work](https://arxiv.org/abs/2610.21244), so this pattern
+fits the bounded decisions inside an agent, not the agent's planning.
+
+## Try it
+
+The request and the rule above are the whole pattern. Point them at any
+OpenAI-compatible endpoint that returns log probabilities, and swap in the
+questions and rule behind your own decision. Modelplane serves decision models like this one next
+to the larger models your agents use, behind the same gateway.
