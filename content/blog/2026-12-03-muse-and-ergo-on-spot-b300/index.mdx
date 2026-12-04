@@ -289,12 +289,12 @@ With InferenceX's simulated speculative decoding, our Muse run measured 102% of 
 at the same p90 interactivity and first token. With real speculative decoding
 it measured 94% of the throughput, and p90 interactivity fell to 80.
 
-After we published, the vLLM project
-[posted its own AgentX results for Ergo](https://x.com/vllm_project) on 8
-B300s: 35,600 tokens/s per GPU at 41 tok/s p90 interactivity with 64 sessions,
+After we published, the vLLM project announced AgentX results for its
+[day-0 Ergo support](https://vllm.ai/blog/2026-12-01-amazon-ergo) on 8 B300s:
+35,600 tokens/s per GPU at 41 tok/s p90 interactivity with 64 sessions,
 and about 25,000 at about 91 at its next point, read from its chart. Our
 41-session run, 30,838 at 72, sits about 5% above a straight line between
-those two points. We measured with real speculative decoding. vLLM's post
+those two points. We measured with real speculative decoding. vLLM's announcement
 doesn't say which mode it used.
 
 ![Throughput per GPU against p90 interactivity: vLLM's published B300 results for Ergo and our run at 41 sessions](/blog/muse-and-ergo-on-spot-b300/pareto-ergo.svg)
