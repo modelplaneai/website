@@ -26,9 +26,10 @@ published B300 result within a few percent.
 
 These 60-second demos stream up to 32 synthetic requests at once to each model
 through Modelplane's gateway. Each request is a new 2,000-token prompt with up
-to 512 output tokens, and the ticker counts output tokens for the whole engine:
-4 GPUs for Muse, 8 for Ergo. The AgentX numbers below come from a different
-workload, with long agentic contexts, and count tokens per GPU.
+to 512 output tokens. The ticker counts output tokens for the whole engine:
+about 1,600 a second for Muse on 4 GPUs and 3,000 for Ergo on 8, or roughly
+400 per GPU each. The AgentX numbers further down are lower per GPU for output
+because every agentic request carries a long context.
 
 ![Muse streaming 32 requests through Modelplane's gateway](/blog/muse-and-ergo-on-spot-b300/muse-ticker.gif)
 
@@ -275,7 +276,9 @@ included, from successful requests over the hour, divided by the engine's
 GPUs. Interactivity is 1,000 divided by the p90 inter-token latency in
 milliseconds, among requests that streamed more than one token. First token
 is the first streamed token, reasoning included. Each run had one failed
-request out of 4,463, 4,178 and 5,500 attempts. Medians and p99s are in the
+request out of 4,463, 4,178 and 5,500 attempts. Output per GPU sits below the
+demos' 400 because each AgentX request reads a long cached context before every
+token it writes, while the demos' prompts are 2,000 tokens. Medians and p99s are in the
 [summary](https://github.com/modelplaneai/website/blob/main/public/blog/muse-and-ergo-on-spot-b300/results.csv). Each row is one run.
 
 With InferenceX's simulated speculative decoding, our Muse run measured 102% of the
