@@ -15,6 +15,9 @@ draft: false
 pinned: true
 ---
 
+*Updated December 4: added vLLM's AgentX results for Ergo with a chart, and
+the per-GPU rates behind the demo tickers.*
+
 Amazon [released Ergo](https://www.aboutamazon.com/amazon-ergo) on December 1,
 and we served it on December 2, alongside Meta's
 [Muse Spark Open](https://research.meta.ai/blog/muse-spark-open), released
@@ -25,7 +28,11 @@ the same benchmark settings InferenceX uses, Muse matched InferenceX's
 published B300 result within a few percent.
 
 These 60-second demos stream up to 32 synthetic requests at once to each model
-through Modelplane's gateway:
+through Modelplane's gateway. Each request is a new 2,000-token prompt with up
+to 512 output tokens. The ticker counts output tokens for the whole engine:
+about 1,600 a second for Muse on 4 GPUs and 3,000 for Ergo on 8, or roughly
+400 per GPU each. The AgentX numbers further down are lower per GPU for output
+because every agentic request carries a long context.
 
 ![Muse streaming 32 requests through Modelplane's gateway](/blog/muse-and-ergo-on-spot-b300/muse-ticker.gif)
 
@@ -272,14 +279,25 @@ included, from successful requests over the hour, divided by the engine's
 GPUs. Interactivity is 1,000 divided by the p90 inter-token latency in
 milliseconds, among requests that streamed more than one token. First token
 is the first streamed token, reasoning included. Each run had one failed
-request out of 4,463, 4,178 and 5,500 attempts. Medians and p99s are in the
+request out of 4,463, 4,178 and 5,500 attempts. Output per GPU sits below the
+demos' 400 because each AgentX request reads a long cached context before every
+token it writes, while the demos' prompts are 2,000 tokens. Medians and p99s are in the
 [summary](https://github.com/modelplaneai/website/blob/main/public/blog/muse-and-ergo-on-spot-b300/results.csv). Each row is one run.
 
 With InferenceX's simulated speculative decoding, our Muse run measured 102% of the
 [published throughput](https://inferencex.semianalysis.com/infx/inference?g_model=Muse-Spark-Open&g_rundate=2026-11-21&g_runid=44439972821&i_gpus=b300_sglang&i_prec=fp4&i_seq=agentic-traces)
 at the same p90 interactivity and first token. With real speculative decoding
-it measured 94% of the throughput, and p90 interactivity fell to 80. We didn't
-find a comparable public AgentX result for Ergo on B300.
+it measured 94% of the throughput, and p90 interactivity fell to 80.
+
+After we published, the vLLM project announced AgentX results for its
+[day-0 Ergo support](https://vllm.ai/blog/2026-12-01-amazon-ergo) on 8 B300s:
+35,600 tokens/s per GPU at 41 tok/s p90 interactivity with 64 sessions,
+and about 25,000 at about 91 at its next point, read from its chart. Our
+41-session run, 30,838 at 72, sits about 5% above a straight line between
+those two points. We measured with real speculative decoding. vLLM's announcement
+doesn't say which mode it used.
+
+![Throughput per GPU against p90 interactivity: vLLM's published B300 results for Ergo and our run at 41 sessions](/blog/muse-and-ergo-on-spot-b300/pareto-ergo.svg)
 
 The chart plots both Muse runs against InferenceX's published B300 results for this
 recipe, from 16 to 48 sessions:
