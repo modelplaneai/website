@@ -25,7 +25,10 @@ the same benchmark settings InferenceX uses, Muse matched InferenceX's
 published B300 result within a few percent.
 
 These 60-second demos stream up to 32 synthetic requests at once to each model
-through Modelplane's gateway:
+through Modelplane's gateway. Each request is a new 2,000-token prompt with up
+to 512 output tokens, and the ticker counts output tokens for the whole engine:
+4 GPUs for Muse, 8 for Ergo. The AgentX numbers below come from a different
+workload, with long agentic contexts, and count tokens per GPU.
 
 ![Muse streaming 32 requests through Modelplane's gateway](/blog/muse-and-ergo-on-spot-b300/muse-ticker.gif)
 
