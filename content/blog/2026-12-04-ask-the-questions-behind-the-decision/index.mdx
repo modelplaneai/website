@@ -218,7 +218,9 @@ bounded decisions inside an agent, not its planning.
 ## Try it
 
 The [benchmark harness](/blog/ask-the-questions-behind-the-decision/bench.py)
-is one Python file, with the exact questions and rules. Set `OPENAI_BASE_URL`
+is one Python file, with the exact questions and rules, and
+[sample.py](/blog/ask-the-questions-behind-the-decision/sample.py) rebuilds
+the samples. Set `OPENAI_BASE_URL`
 to any OpenAI-compatible endpoint that returns log probabilities, swap in the questions and rule behind your own decision,
 and run it on a labeled sample of your traffic. On Modelplane, a decision model
 is one more ModelDeployment behind the gateway your agents already use.
