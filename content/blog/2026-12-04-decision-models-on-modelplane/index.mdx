@@ -30,8 +30,8 @@ it against a large open model and Claude Opus 5.5.
 On spam, five narrow questions took the decision model from 89% to 98%,
 statistically level with Opus asked the same questions, for 96% less per
 decision and a sixth of the latency. On toxicity, one question came within 1.3
-points of Opus for 99% less. One badly written question also showed how to get
-this wrong.
+points of Opus for 99% less, and five questions made it worse. The difference
+between those two results tells you when to split a decision up.
 
 ## Serving a decision model
 
@@ -213,6 +213,24 @@ runs, as
 In a separate test on this model, vLLM's batch-invariant mode
 (`VLLM_BATCH_INVARIANT=1`) took decision flips across 1,000 repeated audit-log
 events from 3 to 0.
+
+## When to ask five questions instead of one
+
+The two tasks split cleanly. Spam has concrete signals: a prize, a short code,
+a link, a sales pitch. Asked one question, the decision model flagged 55
+legitimate messages, mostly short, casual texts such as "Ok which your another
+number". The checks found no prize, code, link or pitch in 43 of them and
+judged 46 personal, so the rule cleared nearly all of them and false positives
+fell to 3.
+
+Toxicity is a judgment about the whole comment. One question let the model
+weigh the comment as a whole. Under an "any" rule, one loose answer was enough
+to flag a comment, and the loosest check flagged 123 clean comments on its own.
+
+So split a decision up when it rests on concrete, separable signals and the
+one-question errors are false alarms. Keep one question when the decision is a
+judgment about the whole item, or check what each question catches on its own
+before you trust the rule. Either way, the recorded answers show which case you're in.
 
 ## Caveats
 
