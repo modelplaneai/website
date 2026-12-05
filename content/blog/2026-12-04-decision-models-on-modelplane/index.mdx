@@ -1,6 +1,6 @@
 ---
 title: "Making Agent Decisions on Modelplane for 96% Less Than Claude Opus"
-description: "We served a small decision model on one L40S with Modelplane and benchmarked it against Claude Opus 5.5. Asking it five narrow questions instead of one took it from 89% to 98% on spam, at a fraction of Opus's cost."
+description: "We served a decision model on one L40S with Modelplane and benchmarked it against Claude Opus 5.5. Asked five narrow questions instead of one, it matched Opus on spam, 97.7% to 98.0%, for 96% less per decision."
 date: "2026-12-04"
 authors:
   - name: "Dennis Ramdass"
@@ -10,7 +10,7 @@ authors:
     github: "https://github.com/dennis-upbound"
     bio: "Dennis is a Principal AI Engineer at Upbound and a core maintainer of Modelplane. He's spent the last two decades on cloud infrastructure and, more recently, AI agents, and is now bringing that work to AI inference with Modelplane."
 tags: ["inference", "models", "benchmarks", "agents"]
-cover: "/blog/ask-the-questions-behind-the-decision/cost-vs-accuracy.png"
+cover: "/blog/decision-models-on-modelplane/cost-vs-accuracy.png"
 draft: true
 pinned: false
 ---
@@ -26,6 +26,12 @@ single GPU, next to the larger models we already run, and tried a technique
 the people building decision models recommend: ask several narrow questions
 instead of one broad one, and combine the answers in code. Then we benchmarked
 it against a large open model and Claude Opus 5.5.
+
+On spam, five narrow questions took the decision model from 89% to 98%,
+statistically level with Opus asked the same questions, for 96% less per
+decision and a sixth of the latency. On toxicity, one question came within 1.3
+points of Opus for 99% less. One badly written question also showed how to get
+this wrong.
 
 ## Serving a decision model
 
@@ -138,7 +144,7 @@ tokens it adds to each call.
 
 ## Results
 
-![Cost per 1,000 decisions against accuracy for each model and approach](/blog/ask-the-questions-behind-the-decision/cost-vs-accuracy.png)
+![Cost per 1,000 decisions against accuracy for each model and approach](/blog/decision-models-on-modelplane/cost-vs-accuracy.png)
 
 **SMS spam**, 600 messages:
 
@@ -172,19 +178,23 @@ Claude Code reported during the runs.
 rose from 89.2% to 97.7%, and false positives fell from 55 to 3. Comparing the
 same 600 messages, the checks fixed 56 of the one-question errors and
 introduced 5 (paired exact test, p < 0.0001). That put the decision model two
-decisions behind Opus asked the same five checks, 586 to 588, at 1/26th of
-Opus's estimated cost.
+decisions behind Opus asked the same five checks, 586 to 588, for 96% less per
+decision and 0.39 s against 2.24 s.
+
+The saving is against a frontier model. MiMo, a large open model, cost about
+the same as the decision model at OpenRouter's prices and scored 97.0% with the
+same checks. The decision model gets there on one L40S in your own cluster.
 
 **On toxicity, one question was enough.** The decision model scored 74.0%,
-1.3 points below Opus (paired exact test, p = 0.46), at about 1/80th of Opus's
-estimated cost. They make different mistakes: the decision model flagged 73
+1.3 points below Opus (paired exact test, p = 0.46), for 99% less per
+decision. They make different mistakes: the decision model flagged 73
 clean comments and missed 83 toxic ones. Opus flagged 35 and missed 113.
 
 **One over-broad question sank the toxicity checks.** The hostile-tone check
 said yes to 181 of the 300 clean comments, and for 123 of them it was the only
 check that did. Because every answer is recorded, one count per question found
-it. Dropping that question removes 123 false positives and 61 true positives, lifting the
-decision model's checks to 77.8% and Opus's to 80.3%. We chose that change
+it. Dropping that question removes 123 false positives and 61 true positives,
+lifting the decision model's checks to 77.8% and Opus's to 80.3%. We chose that change
 after seeing the data, so treat it as a lead to test on fresh data.
 
 The questions are the work. Before trusting a rule, count what each question
@@ -219,9 +229,9 @@ the bounded decisions inside an agent, not its planning.
 
 ## Try it
 
-The [benchmark harness](/blog/ask-the-questions-behind-the-decision/bench.py)
+The [benchmark harness](/blog/decision-models-on-modelplane/bench.py)
 is one Python file with the exact questions and rules, and
-[sample.py](/blog/ask-the-questions-behind-the-decision/sample.py) rebuilds our
+[sample.py](/blog/decision-models-on-modelplane/sample.py) rebuilds our
 samples. Point `OPENAI_BASE_URL` at any OpenAI-compatible endpoint that returns
 log probabilities, swap in the questions behind your own decision, and run it
 on a labeled sample of your traffic. On Modelplane, the decision model is one
