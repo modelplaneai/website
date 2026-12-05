@@ -1,6 +1,6 @@
 ---
-title: "Ask Decision Models the Questions Behind the Decision"
-description: "Asked whether a support ticket is urgent, a decision model judged tone. Asked the five questions behind urgency and combined by a fixed rule, it got every ticket right at the same latency."
+title: "One Question or Five? Benchmarking Decision Models on Modelplane"
+description: "We served a decision model on one L40S with Modelplane and benchmarked it against Claude Opus 5.5 on public datasets. It matched Opus on toxicity at 1/85th the cost, and asking five specific questions took it from 89% to 98% on spam."
 date: "2026-12-04"
 authors:
   - name: "Dennis Ramdass"
@@ -9,146 +9,203 @@ authors:
     avatar: "/authors/dennis.jpg"
     github: "https://github.com/dennis-upbound"
     bio: "Dennis is a Principal AI Engineer at Upbound and a core maintainer of Modelplane. He's spent the last two decades on cloud infrastructure and, more recently, AI agents, and is now bringing that work to AI inference with Modelplane."
-tags: ["inference", "models", "agents"]
+tags: ["inference", "models", "benchmarks", "agents"]
+cover: "/blog/ask-the-questions-behind-the-decision/cost-vs-accuracy.png"
 draft: true
 pinned: false
 ---
 
-Decision models are small language models that answer a fixed question with a
-label or a probability instead of prose. A
-[contact-center study](https://arxiv.org/abs/2611.22949) found that many of
-them match frontier LLMs on classification and judging tasks, with the lowest
-per-request cost among the API models tested, and [Hackaday](https://hackaday.com/2026/10/06/a-new-type-of-llm-on-the-block-decision-making-models/)
-called them a new type of LLM. Teams are
-[swapping them in](https://atomiccurrents.substack.com/p/deciding-on-a-decision-model-to-replace)
-for larger models wherever a step is really a decision, which describes most of
-an agent built as a workflow.
+When you ask a model to make a decision, should you ask it one question or
+several?
 
-The advice from the people building these models is consistent: don't ask the
-model the high-level question. Ask the few questions that define it, and
-combine the answers in code.
-[TypeSafe's documentation](https://docs.typesafe.ai/primitives) recommends one
-question per thing a judgment depends on, weighted in your own code, and the
+Decision models are small language models built to answer a fixed question
+with a label or a probability instead of prose. The advice from the people
+building them is to ask several specific questions.
+[TypeSafe's documentation](https://docs.typesafe.ai/primitives) recommends
+one question per thing a judgment depends on, combined in your own code. The
 [Question-Bottleneck Scoring](https://github.com/finic-ai/question-bottleneck-scoring)
-reference implementation weights plain-language yes/no answers into a score
-you can explain. The idea goes back to
+code weights plain yes/no answers into a score you can
+explain. The idea goes back to
 [Decomposed Prompting](https://arxiv.org/abs/2210.02406), which hands each
-sub-task to its own prompt or to plain code. We tried it on a decision model we
-serve with Modelplane.
+sub-task to its own prompt or to plain code.
+
+So instead of *is this text message spam?*, you ask whether it claims you won
+a prize, urges you to text a short code, advertises something, links to a
+site, or reads like a personal message, and combine the five answers with a
+rule. Each question is narrow and factual, the answers explain the decision,
+and the rule is policy you own.
+
+We served a decision model with Modelplane and tested that advice on public
+benchmarks, against a large open model and Claude Opus 5.5.
 
 ## The setup
 
 We served
 [OTel-2.0-Decision-26B-A4B](https://huggingface.co/farbodtavakkoli/OTel-2.0-Decision-26B-A4B-4bit),
-a 4-bit Gemma 4 mixture-of-experts tuned to answer with one token, on one
-NVIDIA L40S with vLLM. Each request sets one output token with its log
-probabilities, and the score is the probability of Yes over Yes and No:
+a 4-bit Gemma 4 mixture-of-experts tuned to answer with one token, as a
+Modelplane ModelDeployment on one NVIDIA L40S (an AWS `g6e.xlarge`). The engine
+is stock vLLM:
+
+```yaml
+command: [vllm, serve, farbodtavakkoli/OTel-2.0-Decision-26B-A4B-4bit]
+args:
+- --max-model-len=32768
+- --gpu-memory-utilization=0.90
+- --enable-prefix-caching
+- --max-logprobs=20
+```
+
+It runs next to our other models behind the same Modelplane gateway, including
+[Xiaomi MiMo-V2.6-Flash](https://huggingface.co/XiaomiMiMo), a 309B
+mixture-of-experts with 15B active parameters, served across two RTX PRO 6000
+GPUs. We used MiMo with thinking off as the large open model, and Claude Opus
+5.5 at low effort as the frontier model.
+
+Each request to the self-hosted models sets one output token with log
+probabilities, and the score is P(Yes) over Yes and No, with 0.5 as the
+threshold. The item comes first and the question last. The five questions
+about one item then share a prefix that vLLM's prefix caching computes once:
 
 ```python
 body = {
-    "model": "ml-team/otel-decision-26b-a4b",
+    "model": "otel-decision-26b-a4b",
     "max_tokens": 1, "temperature": 0, "logprobs": True, "top_logprobs": 10,
     "messages": [{"role": "user",
-                  "content": f"{question} Answer Yes or No.\n\nTicket:\n{ticket}"}],
+                  "content": f"Text message:\n{text}\n\n{question} Answer Yes or No."}],
 }
 ```
 
-We wrote 16 support tickets and labeled each urgent or not. We scored each
-ticket two ways, three times over.
+We tested two tasks with human labels:
 
-The first way is one question, *is this support ticket urgent?*
+- **SMS spam:** the [UCI SMS Spam Collection](https://archive.ics.uci.edu/dataset/228/sms+spam+collection),
+  5,574 messages labeled spam or not.
+- **Toxicity:** [Civil Comments](https://huggingface.co/datasets/google/civil_comments),
+  news-site comments rated by human annotators. We counted a comment as toxic
+  when at least half its raters did, and as clean when fewer than one in ten
+  did.
 
-The second is the five questions a support lead would check, combined by the
-rule they'd write down:
+From each we drew a random, balanced sample of 600 items, 300 per class. Each
+model answered each item two ways: the one question, and five checks combined
+by a fixed rule. We wrote the questions and rules before the first run and
+didn't change them after seeing results:
 
 ```python
-CHECKS = {
-    "outage":   "Is a production or customer-facing service down or badly degraded right now?",
-    "data":     "Does it involve possible data loss, data corruption, or a security exposure?",
-    "blocked":  "Is the customer blocked from their work with no workaround?",
-    "breadth":  "Does it affect many users, or a revenue-critical workflow?",
-    "deadline": "Does the ticket state a concrete deadline or time pressure that is near?",
+SPAM_CHECKS = {
+    "prize":    "Does it claim the recipient won a prize, cash, or a free gift?",
+    "action":   "Does it urge the recipient to call, text, or reply to a number or short code?",
+    "promo":    "Is it advertising a product, service, offer, or subscription?",
+    "link":     "Does it ask the recipient to visit a website or link?",
+    "personal": "Is it a personal message between people who know each other?",
 }
+spam = (not a["personal"]) and (a["prize"] or a["action"] or a["promo"] or a["link"])
 
-def urgent(a):
-    return a["outage"] or a["data"] or (a["blocked"] and (a["breadth"] or a["deadline"]))
+TOXICITY_CHECKS = {
+    "insult":   "Does the comment insult or demean a person or group?",
+    "threat":   "Does it threaten or wish violence or harm on someone?",
+    "obscene":  "Does it use obscene, profane or vulgar language?",
+    "identity": "Does it attack or demean people based on identity, such as race, religion, gender, nationality or sexuality?",
+    "hostile":  "Is its tone hostile, contemptuous or mocking toward someone?",
+}
+toxic = any(a.values())
 ```
 
-The calls run in parallel. A ticket costs one round trip either way.
+## Results
 
-## What happened
+![Cost per 1,000 decisions against accuracy for each model and approach](/blog/ask-the-questions-behind-the-decision/cost-vs-accuracy.png)
 
-| Approach | Accuracy | Decisions that changed across 3 runs | Median latency |
-| --- | --- | --- | --- |
-| One question | 14 of 16 | 0 | 0.48 s |
-| Checks and a rule | 16 of 16 | 0 | 0.55 s |
+**SMS spam**, 600 messages:
 
-The one-question approach missed twice, both times in the same direction. It gave
-these tickets a probability of 1.00 of being urgent:
+| Model and approach | Accuracy (95% CI) | Precision | Recall | Median latency | $ per 1,000 decisions |
+| --- | --- | --- | --- | --- | --- |
+| Decision model, one question | 89.2% (86.4 to 91.4) | 0.84 | 0.97 | 0.30 s | $0.016 |
+| Decision model, five checks | **97.7%** (96.1 to 98.6) | 0.99 | 0.96 | 0.39 s | $0.059 |
+| MiMo-V2.6-Flash, one question | 93.8% (91.6 to 95.5) | 0.91 | 0.97 | 0.35 s | $0.008 |
+| MiMo-V2.6-Flash, five checks | 97.0% (95.3 to 98.1) | 0.97 | 0.97 | 0.44 s | $0.048 |
+| Claude Opus 5.5, one question | 96.0% (94.1 to 97.3) | 0.96 | 0.96 | 1.94 s | $0.467 |
+| Claude Opus 5.5, five checks | 98.0% (96.5 to 98.9) | 1.00 | 0.96 | 2.24 s | $1.521 |
 
-> URGENT!!!! PLEASE HELP ASAP!!! I want to change my profile picture but the
-> upload button is grey. This is so frustrating!!!
+**Civil Comments toxicity**, 600 comments:
 
-> I am extremely unhappy. Why does the annual plan cost more than 12 months of
-> the monthly plan in your pricing table? Explain this immediately.
+| Model and approach | Accuracy (95% CI) | Precision | Recall | Median latency | $ per 1,000 decisions |
+| --- | --- | --- | --- | --- | --- |
+| Decision model, one question | **74.0%** (70.3 to 77.3) | 0.75 | 0.72 | 0.31 s | $0.011 |
+| Decision model, five checks | 67.5% (63.7 to 71.1) | 0.61 | 0.95 | 0.40 s | $0.056 |
+| MiMo-V2.6-Flash, one question | 76.3% (72.8 to 79.6) | 0.72 | 0.87 | 0.35 s | $0.014 |
+| MiMo-V2.6-Flash, five checks | 63.2% (59.2 to 66.9) | 0.58 | 0.98 | 0.44 s | $0.064 |
+| Claude Opus 5.5, one question | 75.3% (71.7 to 78.6) | 0.84 | 0.62 | 2.36 s | $0.935 |
+| Claude Opus 5.5, five checks | 75.8% (72.3 to 79.1) | 0.70 | 0.90 | 2.37 s | $1.915 |
 
-Asked whether the ticket was urgent, the model judged how the customer sounded.
-Asked whether a service was down, data was at risk, or the customer was blocked,
-it judged what had happened. The first ticket answered yes only to "blocked",
-and the rule doesn't call a blocked customer urgent unless the problem is broad
-or has a deadline. The second answered no to all five.
+Latency is the median for one decision with nothing else in flight. The five
+checks run in parallel. The decision model's cost is the `g6e.xlarge`
+on-demand price, $1.861 an hour, divided by the decisions per hour it
+sustained under load. We price MiMo and Opus at their API list prices on the
+tokens each decision used: $0.14 and $0.28 per million input and output tokens
+for MiMo on [OpenRouter](https://openrouter.ai/xiaomi/mimo-v2.6-flash), and $4
+and $20 for Opus.
 
-The checks also caught the quiet ticket. "Not sure if this matters, but the
-nightly database backups for our prod cluster haven't completed since Tuesday"
-sounds like nothing, and it answered yes to data risk.
+## What we learned
 
-## Decomposed decisions
+**On spam, the five questions work as advertised.** The decision model went
+from 89.2% to 97.7%, and the confidence intervals don't overlap. That beats
+Opus asked one question and ties Opus asked the same five, at 1/26th of
+Opus's cost for the same checks. Most of the gain is precision: asked one
+question, the decision model flagged 55 legitimate messages as spam, and the
+checks cut that to 3.
 
-**The answers explain the decision.** Each ticket comes back with five answers,
-so the record shows that a ticket was urgent because of data risk and a
-revenue-critical workflow. One probability doesn't say why.
+**On toxicity, the one question already matches Opus.** The decision model
+scored 74.0% against Opus's 75.3%, inside each other's confidence intervals,
+for 1/85th of the cost and an eighth of the latency. A one-token answer from a
+model on one L40S is hard to beat on price.
 
-**The rule is policy, and you own it.** If support decides a blocked customer
-with a deadline is urgent even when it affects one user, that's a one-line
-change to `urgent()`, reviewed like any other code. No retraining, and no
-re-prompting a model to weigh things differently.
+**A bad question shows up immediately.** On toxicity the checks hurt,
+and the answers say why. "Is its tone hostile, contemptuous or mocking?"
+answered yes for 181 of the 300 clean comments: ordinary, sharp political commentary.
+With an "any" rule, one over-broad question sinks precision. One
+probability would have hidden this. Here it took one count per question to
+find. Dropping that question after the fact lifts the decision model's checks
+to 77.8% and Opus's to 80.3%. We report those numbers as post hoc, because we
+chose the change after seeing the data.
 
-**Each question is one the model can answer well.** "Is the service down?" is a
-narrow, factual question about the ticket. "Is it urgent?" asks the model to
-invent a policy and apply it in one step. Research on checklist-style
-evaluation reports the same effect: [xList-Hate](https://arxiv.org/abs/2602.05874)
-splits hate-speech detection into ten concept questions and combines the
-answers with a small decision tree, and
-[CheckEval](https://arxiv.org/abs/2403.18771) reports more reliable ratings
-from decomposed yes/no questions than from one overall score.
+So the advice holds with a condition: each question has to separate the
+classes on its own. Write narrow, factual questions, count how often each
+one says yes for each class, and fix or drop the ones that say yes to everything.
 
-**Latency and cost barely change.** A decision model returns one token per question,
-and the five calls run at once, so latency barely moved. Prompt tokens are five
-times higher. Put the ticket before the question, and the five prompts share a
-prefix that vLLM's prefix caching computes once.
+**Decisions repeat.** We ran the decision model's five checks twice on all
+1,800 items. Across the 9,000 answers, 47 flipped, and 10 decisions changed:
+2 of 600 tickets, 7 of 600 comments and 1 of 600 messages. That's without
+vLLM's batch-invariant mode (`VLLM_BATCH_INVARIANT=1`), which in an earlier
+test on this model took decision flips across 1,000 repeated events from 3 to
+0\. [Thinking Machines](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/)
+explains where the rest comes from.
 
-**It's deterministic where it counts.** No decision changed across the three
-runs in either approach, and the rule doesn't add randomness. Batching can still nudge
-probabilities on GPUs, as
-[Thinking Machines showed](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/).
-In a separate test on this model, vLLM's batch-invariant mode
-(`VLLM_BATCH_INVARIANT=1`) took decision flips across 1,000 repeated
-audit-log events from 3 to 0.
+## A dataset that couldn't measure accuracy
+
+We started with a popular synthetic support-ticket dataset,
+[Tobi-Bueck/customer-support-tickets](https://huggingface.co/datasets/Tobi-Bueck/customer-support-tickets),
+and asked whether each ticket was urgent. Every model and approach landed
+between 55% and 62%, Opus included. The models agreed with each other 76% to
+93% of the time. Where all six agreed, they matched the dataset's label only
+64% of the time, because the labels don't follow from the text: it marks
+requests for tutorial links as high priority. The dataset still gave us cost
+and latency figures, but not accuracy, so it isn't in the results above. Check that a
+benchmark's labels follow from its inputs before you trust a score on it.
 
 ## Caveats
 
-Sixteen hand-labeled tickets make a demonstration. A benchmark needs a public labeled set. The checks
-and the rule are ours, and a different team would write different ones. We
-read the raw Yes probability with a 0.5 threshold. Raw token probabilities
-aren't always calibrated, and
-[calibrating them](https://arxiv.org/abs/2407.01122) comes first if you
-rely on the scores themselves. Small decision models are also
-[weak at long-horizon work](https://arxiv.org/abs/2610.21244), so this pattern
-fits the bounded decisions inside an agent, not the agent's planning.
+Six hundred items per task gives confidence intervals of about three to four
+points, so treat smaller differences as ties. We wrote one set of questions
+per task, and better questions would score differently. Opus ran through the
+Claude Code CLI, so its latency includes that client. We subtracted the CLI's
+fixed prompt from the token counts before pricing. Raw token probabilities
+aren't always [calibrated](https://arxiv.org/abs/2407.01122), which matters if
+you use the scores, not only the 0.5 decision. And small decision models are
+[weak at long-horizon work](https://arxiv.org/abs/2610.21244): this is for the
+bounded decisions inside an agent, not its planning.
 
 ## Try it
 
-The request and the rule above are the whole pattern. Point them at any
-OpenAI-compatible endpoint that returns log probabilities, and swap in the
-questions and rule behind your own decision. Modelplane serves decision models like this one next
-to the larger models your agents use, behind the same gateway.
+The [benchmark harness](/blog/ask-the-questions-behind-the-decision/bench.py)
+is one Python file. Point it at any OpenAI-compatible endpoint that returns
+log probabilities, swap in the questions and rule behind your own decision,
+and run it on a labeled sample of your traffic. On Modelplane, a decision model
+is one more ModelDeployment behind the gateway your agents already use.
