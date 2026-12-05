@@ -217,13 +217,6 @@ scores and not only the 0.5 cut. Small decision models are also
 [weak at long-horizon work](https://arxiv.org/abs/2610.21244), so this is for
 the bounded decisions inside an agent, not its planning.
 
-We also tried a popular synthetic support-ticket dataset,
-[Tobi-Bueck/customer-support-tickets](https://huggingface.co/datasets/Tobi-Bueck/customer-support-tickets),
-asking whether each ticket was urgent. Every model scored between 55% and 62%
-against its priority labels, Opus included, and many tickets marked high
-priority read as routine. We didn't validate those labels as urgency, so the
-results leave that dataset out.
-
 ## Try it
 
 The [benchmark harness](/blog/ask-the-questions-behind-the-decision/bench.py)
