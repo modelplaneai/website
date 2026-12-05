@@ -32,8 +32,8 @@ it against a large open model and Claude Opus 5.5.
 We used
 [OTel-2.0-Decision-26B-A4B](https://huggingface.co/farbodtavakkoli/OTel-2.0-Decision-26B-A4B-4bit),
 a 4-bit Gemma 4 mixture-of-experts tuned to answer with one token. It runs as a
-Modelplane ModelDeployment on one NVIDIA L40S, an AWS `g6e.xlarge`, using stock
-vLLM:
+standalone [ModelDeployment](https://docs.modelplane.ai/main/models/model-deployment/)
+on one NVIDIA L40S, an AWS `g6e.xlarge`. These are its vLLM settings:
 
 ```yaml
 command: [vllm, serve, farbodtavakkoli/OTel-2.0-Decision-26B-A4B-4bit]
@@ -49,9 +49,9 @@ It runs behind the same Modelplane gateway as
 mixture-of-experts with 15B active parameters that we serve on two RTX PRO 6000
 GPUs. Callers reach both through one OpenAI-compatible endpoint.
 
-A decision is one request for one token with its log probabilities. The score
-is the probability of Yes against No among the top 10 tokens, and 0.5 is the
-threshold:
+Each question is one request for one token with its log probabilities. The
+score is the Yes probability divided by Yes plus No among the top 10 tokens,
+zero if neither appears, and 0.5 or more means Yes:
 
 ```python
 body = {
@@ -118,7 +118,8 @@ We used two public datasets with human labels:
   news-site comments scored by human raters. A comment counts as toxic when at
   least half its raters said so, and as clean when fewer than one in ten did.
 
-From each we drew 600 items at random with a fixed seed, 300 of each class.
+With seed 0, we drew 300 items per class: from all 5,574 SMS messages, and
+from the first 1,200 matching Civil Comments test rows per class.
 Three models answered every item both ways, one question and five checks:
 
 - the decision model,
@@ -161,8 +162,9 @@ tokens it adds to each call.
 | Claude Opus 5.5, one question | 75.3% (71.7 to 78.6) | 0.84 | 0.62 | 2.36 s | $0.935 |
 | Claude Opus 5.5, five checks | 75.8% (72.3 to 79.1) | 0.70 | 0.90 | 2.37 s | $1.915 |
 
-Latency for the decision model and MiMo is the median for one decision with
-nothing else in flight. For Opus it's the API time Claude Code reported.
+For the decision model and MiMo, we timed one item at a time, taking the
+slowest of the five requests for the checks. For Opus, latency is the API time
+Claude Code reported during the runs.
 
 ## What we found
 
@@ -178,18 +180,17 @@ Opus's estimated cost.
 estimated cost. They make different mistakes: the decision model flagged 73
 clean comments and missed 83 toxic ones. Opus flagged 35 and missed 113.
 
-**One bad question sank the toxicity checks, and the answers showed which.**
-"Is its tone hostile, contemptuous or mocking?" said yes to 181 of the 300
-clean comments, and under the "any" rule each of those became a toxic label.
-Because every answer is recorded, one count per question found it. Dropping
-that question removes 123 false positives and 61 true positives, lifting the
+**One over-broad question sank the toxicity checks.** The hostile-tone check
+said yes to 181 of the 300 clean comments, and for 123 of them it was the only
+check that did. Because every answer is recorded, one count per question found
+it. Dropping that question removes 123 false positives and 61 true positives, lifting the
 decision model's checks to 77.8% and Opus's to 80.3%. We chose that change
 after seeing the data, so treat it as a lead to test on fresh data.
 
 The questions are the work. Before trusting a rule, count what each question
 catches that the others don't, on data you didn't tune on.
 
-**A busy GPU undercuts the API price.** With a full queue, one L40S made 45.6
+**One busy L40S costs less than Opus.** With a full queue, one L40S made 45.6
 one-question toxicity decisions a second and 32.1 spam decisions. It costs less
 than the Opus estimate above roughly one decision every two seconds for
 toxicity, or one a second for spam.
