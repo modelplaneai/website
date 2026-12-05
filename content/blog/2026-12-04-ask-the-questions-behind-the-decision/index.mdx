@@ -1,6 +1,6 @@
 ---
 title: "One Question or Five? Benchmarking Decision Models on Modelplane"
-description: "We served a decision model on one L40S with Modelplane and benchmarked it against Claude Opus 5.5 on public datasets. It matched Opus on toxicity at 1/85th the cost, and asking five specific questions took it from 89% to 98% on spam."
+description: "We served a decision model on one L40S with Modelplane and benchmarked it against Claude Opus 5.5 on public datasets. It scored within a point of Opus on toxicity at about 1/80th the estimated cost, and asking five specific questions took it from 89% to 98% on spam."
 date: "2026-12-04"
 authors:
   - name: "Dennis Ramdass"
@@ -62,9 +62,10 @@ GPUs. We used MiMo with thinking off as the large open model, and Claude Opus
 5.5 at low effort as the frontier model.
 
 Each request to the self-hosted models sets one output token with log
-probabilities, and the score is P(Yes) over Yes and No, with 0.5 as the
-threshold. The item comes first and the question last. The five questions
-about one item then share a prefix that vLLM's prefix caching computes once:
+probabilities. The score is P(Yes) over the Yes and No variants among the top
+10 tokens (zero if neither appears), with 0.5 as the threshold. The item comes
+first and the question last, so later questions about the same item can reuse
+cached prefix blocks:
 
 ```python
 body = {
@@ -84,9 +85,11 @@ We tested two tasks with human labels:
   when at least half its raters did, and as clean when fewer than one in ten
   did.
 
-From each we drew a random, balanced sample of 600 items, 300 per class. Each
-model answered each item two ways: the one question, and five checks combined
-by a fixed rule. We wrote the questions and rules before the first run and
+From each we drew a random, balanced sample of 600 items, 300 per class, with
+a fixed seed. Each model answered each item two ways: the one question, and
+five checks combined by a fixed rule. The decision model and MiMo answered the
+five checks as five parallel requests. Opus answered all five in one JSON
+response. We wrote the questions and rules before the first run and
 didn't change them after seeing results:
 
 ```python
@@ -120,7 +123,7 @@ toxic = any(a.values())
 | Decision model, one question | 89.2% (86.4 to 91.4) | 0.84 | 0.97 | 0.30 s | $0.016 |
 | Decision model, five checks | **97.7%** (96.1 to 98.6) | 0.99 | 0.96 | 0.39 s | $0.059 |
 | MiMo-V2.6-Flash, one question | 93.8% (91.6 to 95.5) | 0.91 | 0.97 | 0.35 s | $0.008 |
-| MiMo-V2.6-Flash, five checks | 97.0% (95.3 to 98.1) | 0.97 | 0.97 | 0.44 s | $0.048 |
+| MiMo-V2.6-Flash, five checks | 97.0% (95.3 to 98.1) | 0.97 | 0.97 | 0.41 s | $0.048 |
 | Claude Opus 5.5, one question | 96.0% (94.1 to 97.3) | 0.96 | 0.96 | 1.94 s | $0.467 |
 | Claude Opus 5.5, five checks | 98.0% (96.5 to 98.9) | 1.00 | 0.96 | 2.24 s | $1.521 |
 
@@ -135,68 +138,78 @@ toxic = any(a.values())
 | Claude Opus 5.5, one question | 75.3% (71.7 to 78.6) | 0.84 | 0.62 | 2.36 s | $0.935 |
 | Claude Opus 5.5, five checks | 75.8% (72.3 to 79.1) | 0.70 | 0.90 | 2.37 s | $1.915 |
 
-Latency is the median for one decision with nothing else in flight. The five
-checks run in parallel. The decision model's cost is the `g6e.xlarge`
-on-demand price, $1.861 an hour, divided by the decisions per hour it
-sustained under load. We price MiMo and Opus at their API list prices on the
-tokens each decision used: $0.14 and $0.28 per million input and output tokens
-for MiMo on [OpenRouter](https://openrouter.ai/xiaomi/mimo-v2.6-flash), and $4
-and $20 for Opus.
+For the self-hosted models, latency is the median for one decision with
+nothing else in flight. For Opus it's the API time Claude Code reported during
+the run. The decision model's cost is the `g6e.xlarge` on-demand price, $1.861
+an hour, divided by the decisions per hour it sustained with a full queue,
+about 45 one-question decisions a second. That assumes you keep the GPU busy.
+One L40S costs less than Opus's estimated bill above roughly one decision
+every two seconds. We price MiMo and Opus at their API list prices on the tokens each
+decision used: $0.14 and $0.28 per million input and output tokens for MiMo on
+[OpenRouter](https://openrouter.ai/xiaomi/mimo-v2.6-flash), and $4 and $20 for
+Opus, after subtracting the fixed prompt the Claude Code CLI adds to each
+call.
 
 ## What we learned
 
-**On spam, the five questions work as advertised.** The decision model went
-from 89.2% to 97.7%, and the confidence intervals don't overlap. That beats
-Opus asked one question and ties Opus asked the same five, at 1/26th of
-Opus's cost for the same checks. Most of the gain is precision: asked one
-question, the decision model flagged 55 legitimate messages as spam, and the
-checks cut that to 3.
+**On spam, the checks cut false positives from 55 to 3.** The decision model
+went from 89.2% to 97.7%. On the same 600 messages, the checks fixed 56 of its
+one-question errors and introduced 5 (paired exact test, p < 0.0001). It
+scored above Opus asked one question (18 items in its favor, 8 against,
+p = 0.08) and level with Opus asked the same five, at 1/26th of Opus's cost
+for the checks.
 
-**On toxicity, the one question already matches Opus.** The decision model
-scored 74.0% against Opus's 75.3%, inside each other's confidence intervals,
-for 1/85th of the cost and an eighth of the latency. A one-token answer from a
-model on one L40S is hard to beat on price.
+**On toxicity, one question scored within a point of Opus.** The decision
+model scored 74.0% against Opus's 75.3%, a difference the paired test can't
+separate from noise (p = 0.46), at about 1/80th of Opus's estimated cost and a
+seventh of the latency. They err differently: the decision model flagged 73
+clean comments and missed 83 toxic ones, where Opus flagged 35 and missed 113.
 
 **A bad question shows up immediately.** On toxicity the checks hurt,
 and the answers say why. "Is its tone hostile, contemptuous or mocking?"
-answered yes for 181 of the 300 clean comments: ordinary, sharp political commentary.
-With an "any" rule, one over-broad question sinks precision. One
+answered yes for 181 of the 300 clean comments, including ordinary political
+commentary. With an "any" rule, one over-broad question sinks precision. One
 probability would have hidden this. Here it took one count per question to
-find. Dropping that question after the fact lifts the decision model's checks
-to 77.8% and Opus's to 80.3%. We report those numbers as post hoc, because we
-chose the change after seeing the data.
+find. Dropping that question after the fact removes 123 false positives and 61
+true positives, which lifts the decision model's checks to 77.8% and Opus's to
+80.3%. We chose that change after seeing the data, so treat those numbers as a
+hypothesis to test on fresh data, not a result.
 
-So the advice holds with a condition: each question has to separate the
-classes on its own. Write narrow, factual questions, count how often each
-one says yes for each class, and fix or drop the ones that say yes to everything.
+So the advice holds with a condition. Write narrow, factual questions, measure
+what each one adds to the combined rule, and validate any change on data you
+didn't tune on.
 
 **Decisions repeat.** We ran the decision model's five checks twice on all
 1,800 items. Across the 9,000 answers, 47 flipped, and 10 decisions changed:
-2 of 600 tickets, 7 of 600 comments and 1 of 600 messages. That's without
-vLLM's batch-invariant mode (`VLLM_BATCH_INVARIANT=1`), which in an earlier
-test on this model took decision flips across 1,000 repeated events from 3 to
-0\. [Thinking Machines](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/)
-explains where the rest comes from.
+2 of 600 tickets, 7 of 600 comments and 1 of 600 messages, at temperature 0.
+GPU batching can change results between runs, as
+[Thinking Machines showed](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/).
+In a separate test on this model, turning on vLLM's batch-invariant mode
+(`VLLM_BATCH_INVARIANT=1`) took decision flips across 1,000 repeated audit-log
+events from 3 to 0.
 
 ## A dataset that couldn't measure accuracy
 
 We started with a popular synthetic support-ticket dataset,
 [Tobi-Bueck/customer-support-tickets](https://huggingface.co/datasets/Tobi-Bueck/customer-support-tickets),
 and asked whether each ticket was urgent. Every model and approach landed
-between 55% and 62%, Opus included. The models agreed with each other 76% to
-93% of the time. Where all six agreed, they matched the dataset's label only
-64% of the time, because the labels don't follow from the text: it marks
-requests for tutorial links as high priority. The dataset still gave us cost
+between 55% and 62%, Opus included. The six model-and-approach pairs agreed
+with each other 75% to 93% of the time, and where all six agreed, they matched
+the dataset's priority label for 246 of 390 tickets, 63%. Reading the
+disagreements showed why: the synthetic labels often don't follow from the
+text, such as requests for tutorial links marked high priority. The dataset still gave us cost
 and latency figures, but not accuracy, so it isn't in the results above. Check that a
 benchmark's labels follow from its inputs before you trust a score on it.
 
 ## Caveats
 
 Six hundred items per task gives confidence intervals of about three to four
-points, so treat smaller differences as ties. We wrote one set of questions
-per task, and better questions would score differently. Opus ran through the
-Claude Code CLI, so its latency includes that client. We subtracted the CLI's
-fixed prompt from the token counts before pricing. Raw token probabilities
+points per score. We compared models with paired tests on the same items. We
+balanced the samples, so precision here reflects 50% prevalence: at 1% spam,
+the same error rates would give the five checks about 50% precision, and the
+toxicity sample leaves out comments its raters split on. We wrote one set of
+questions per task, and better questions would score differently. Opus ran
+through the Claude Code CLI. Raw token probabilities
 aren't always [calibrated](https://arxiv.org/abs/2407.01122), which matters if
 you use the scores, not only the 0.5 decision. And small decision models are
 [weak at long-horizon work](https://arxiv.org/abs/2610.21244): this is for the
@@ -205,7 +218,7 @@ bounded decisions inside an agent, not its planning.
 ## Try it
 
 The [benchmark harness](/blog/ask-the-questions-behind-the-decision/bench.py)
-is one Python file. Point it at any OpenAI-compatible endpoint that returns
-log probabilities, swap in the questions and rule behind your own decision,
+is one Python file, with the exact questions and rules. Set `OPENAI_BASE_URL`
+to any OpenAI-compatible endpoint that returns log probabilities, swap in the questions and rule behind your own decision,
 and run it on a labeled sample of your traffic. On Modelplane, a decision model
 is one more ModelDeployment behind the gateway your agents already use.
