@@ -1,6 +1,6 @@
 ---
-title: "One Question or Five? Benchmarking Decision Models on Modelplane"
-description: "We served a decision model on one L40S with Modelplane and benchmarked it against Claude Opus 5.5 on public datasets. It scored within a point of Opus on toxicity at about 1/80th the estimated cost, and asking five specific questions took it from 89% to 98% on spam."
+title: "Decision Models on Modelplane: One Question or Five?"
+description: "We served a small decision model on one L40S with Modelplane and benchmarked it against Claude Opus 5.5. Asking it five narrow questions instead of one took it from 89% to 98% on spam, at a fraction of Opus's cost."
 date: "2026-12-04"
 authors:
   - name: "Dennis Ramdass"
@@ -15,36 +15,25 @@ draft: true
 pinned: false
 ---
 
-When you ask a model to make a decision, should you ask it one question or
-several?
+Decision models are small language models that answer a question with a label
+or a probability instead of prose. Is this message spam? Is this comment
+toxic? Does this change need a human? Agents built as workflows make thousands
+of decisions like these, and a decision model answers each one in one
+token, on hardware a fraction of the size a frontier model needs.
 
-Decision models are small language models built to answer a fixed question
-with a label or a probability instead of prose. The advice from the people
-building them is to ask several specific questions.
-[TypeSafe's documentation](https://docs.typesafe.ai/primitives) recommends
-one question per thing a judgment depends on, combined in your own code. The
-[Question-Bottleneck Scoring](https://github.com/finic-ai/question-bottleneck-scoring)
-code weights plain yes/no answers into a score you can
-explain. The idea goes back to
-[Decomposed Prompting](https://arxiv.org/abs/2210.02406), which hands each
-sub-task to its own prompt or to plain code.
+Modelplane serves a decision model like any other model. We deployed one on a
+single GPU, next to the larger models we already run, and tried a technique
+the people building decision models recommend: ask several narrow questions
+instead of one broad one, and combine the answers in code. Then we benchmarked
+it against a large open model and Claude Opus 5.5.
 
-So instead of *is this text message spam?*, you ask whether it claims you won
-a prize, urges you to text a short code, advertises something, links to a
-site, or reads like a personal message, and combine the five answers with a
-rule. Each question is narrow and factual, the answers explain the decision,
-and the rule is policy you own.
+## Serving a decision model
 
-We served a decision model with Modelplane and tested that advice on public
-benchmarks, against a large open model and Claude Opus 5.5.
-
-## The setup
-
-We served
+We used
 [OTel-2.0-Decision-26B-A4B](https://huggingface.co/farbodtavakkoli/OTel-2.0-Decision-26B-A4B-4bit),
-a 4-bit Gemma 4 mixture-of-experts tuned to answer with one token, as a
-Modelplane ModelDeployment on one NVIDIA L40S (an AWS `g6e.xlarge`). The engine
-is stock vLLM:
+a 4-bit Gemma 4 mixture-of-experts tuned to answer with one token. It runs as a
+Modelplane ModelDeployment on one NVIDIA L40S, an AWS `g6e.xlarge`, using stock
+vLLM:
 
 ```yaml
 command: [vllm, serve, farbodtavakkoli/OTel-2.0-Decision-26B-A4B-4bit]
@@ -55,17 +44,14 @@ args:
 - --max-logprobs=20
 ```
 
-It runs next to our other models behind the same Modelplane gateway, including
+It runs behind the same Modelplane gateway as
 [Xiaomi MiMo-V2.6-Flash](https://huggingface.co/XiaomiMiMo), a 309B
-mixture-of-experts with 15B active parameters, served across two RTX PRO 6000
-GPUs. We used MiMo with thinking off as the large open model, and Claude Opus
-5.5 at low effort as the frontier model.
+mixture-of-experts with 15B active parameters that we serve on two RTX PRO 6000
+GPUs. Callers reach both through one OpenAI-compatible endpoint.
 
-Each request to the self-hosted models sets one output token with log
-probabilities. The score is P(Yes) over the Yes and No variants among the top
-10 tokens (zero if neither appears), with 0.5 as the threshold. The item comes
-first and the question last, so later questions about the same item can reuse
-cached prefix blocks:
+A decision is one request for one token with its log probabilities. The score
+is the probability of Yes against No among the top 10 tokens, and 0.5 is the
+threshold:
 
 ```python
 body = {
@@ -76,21 +62,21 @@ body = {
 }
 ```
 
-We tested two tasks with human labels:
+The item goes before the question, so several questions about the same item
+can reuse cached prefix blocks.
 
-- **SMS spam:** the [UCI SMS Spam Collection](https://archive.ics.uci.edu/dataset/228/sms+spam+collection),
-  5,574 messages labeled spam or not.
-- **Toxicity:** [Civil Comments](https://huggingface.co/datasets/google/civil_comments),
-  news-site comments rated by human annotators. We counted a comment as toxic
-  when at least half its raters did, and as clean when fewer than one in ten
-  did.
+## One question or five
 
-From each we drew a random, balanced sample of 600 items, 300 per class, with
-a fixed seed. Each model answered each item two ways: the one question, and
-five checks combined by a fixed rule. The decision model and MiMo answered the
-five checks as five parallel requests. Opus answered all five in one JSON
-response. We wrote the questions and rules before the first run and
-didn't change them after seeing results:
+The obvious way to use a decision model is to ask it the question you care
+about: *is this text message spam?* The advice from the people building these
+models is to ask the questions behind it.
+[TypeSafe's documentation](https://docs.typesafe.ai/primitives) recommends one
+question per thing a judgment depends on, combined in your own code, and
+[Question-Bottleneck Scoring](https://github.com/finic-ai/question-bottleneck-scoring)
+weights plain yes/no answers into a score you can explain. The idea goes back
+to [Decomposed Prompting](https://arxiv.org/abs/2210.02406).
+
+For spam, that means five checks and a rule:
 
 ```python
 SPAM_CHECKS = {
@@ -101,7 +87,15 @@ SPAM_CHECKS = {
     "personal": "Is it a personal message between people who know each other?",
 }
 spam = (not a["personal"]) and (a["prize"] or a["action"] or a["promo"] or a["link"])
+```
 
+Each question is narrow and factual. The answers record why the rule flagged a
+message, and the rule is policy you can read and change. The five requests run
+in parallel, so a decision still takes one round trip.
+
+We wrote a second set for toxicity, flagging a comment if any check says yes:
+
+```python
 TOXICITY_CHECKS = {
     "insult":   "Does the comment insult or demean a person or group?",
     "threat":   "Does it threaten or wish violence or harm on someone?",
@@ -111,6 +105,35 @@ TOXICITY_CHECKS = {
 }
 toxic = any(a.values())
 ```
+
+We wrote both sets before the first run and didn't change them afterwards.
+
+## The benchmark
+
+We used two public datasets with human labels:
+
+- **SMS spam:** the [UCI SMS Spam Collection](https://archive.ics.uci.edu/dataset/228/sms+spam+collection),
+  5,574 messages labeled spam or not.
+- **Toxicity:** [Civil Comments](https://huggingface.co/datasets/google/civil_comments),
+  news-site comments scored by human raters. A comment counts as toxic when at
+  least half its raters said so, and as clean when fewer than one in ten did.
+
+From each we drew 600 items at random with a fixed seed, 300 of each class.
+Three models answered every item both ways, one question and five checks:
+
+- the decision model,
+- MiMo-V2.6-Flash with thinking off, as a large open model,
+- Claude Opus 5.5 at low effort, as a frontier model. Opus answered the five
+  checks in one JSON response.
+
+Cost per 1,000 decisions comes from the hardware for the decision model and
+from list prices for the others. For the decision model we divide the
+`g6e.xlarge` on-demand price, $1.861 an hour, by its throughput with a full
+queue. For MiMo and Opus we price each decision's tokens at API list prices:
+$0.14 in and $0.28 out per million for MiMo on
+[OpenRouter](https://openrouter.ai/xiaomi/mimo-v2.6-flash), and $4 and $20 for
+Opus. We ran Opus through the Claude Code CLI and subtracted the 2,785 input
+tokens it adds to each call.
 
 ## Results
 
@@ -138,89 +161,74 @@ toxic = any(a.values())
 | Claude Opus 5.5, one question | 75.3% (71.7 to 78.6) | 0.84 | 0.62 | 2.36 s | $0.935 |
 | Claude Opus 5.5, five checks | 75.8% (72.3 to 79.1) | 0.70 | 0.90 | 2.37 s | $1.915 |
 
-For the self-hosted models, latency is the median for one decision with
-nothing else in flight. For Opus it's the API time Claude Code reported during
-the run. The decision model's cost is the `g6e.xlarge` on-demand price, $1.861
-an hour, divided by the decisions per hour it sustained with a full queue,
-about 45 one-question decisions a second. That assumes you keep the GPU busy.
-One L40S costs less than Opus's estimated bill above roughly one decision
-every two seconds. We price MiMo and Opus at their API list prices on the tokens each
-decision used: $0.14 and $0.28 per million input and output tokens for MiMo on
-[OpenRouter](https://openrouter.ai/xiaomi/mimo-v2.6-flash), and $4 and $20 for
-Opus, after subtracting the fixed prompt the Claude Code CLI adds to each
-call.
+Latency for the decision model and MiMo is the median for one decision with
+nothing else in flight. For Opus it's the API time Claude Code reported.
 
-## What we learned
+## What we found
 
-**On spam, the checks cut false positives from 55 to 3.** The decision model
-went from 89.2% to 97.7%. On the same 600 messages, the checks fixed 56 of its
-one-question errors and introduced 5 (paired exact test, p < 0.0001). It
-scored above Opus asked one question (18 items in its favor, 8 against,
-p = 0.08) and level with Opus asked the same five, at 1/26th of Opus's cost
-for the checks.
+**Five checks lifted the decision model to Opus's level on spam.** Accuracy
+rose from 89.2% to 97.7%, and false positives fell from 55 to 3. Comparing the
+same 600 messages, the checks fixed 56 of the one-question errors and
+introduced 5 (paired exact test, p < 0.0001). That put the decision model two
+decisions behind Opus asked the same five checks, 586 to 588, at 1/26th of
+Opus's estimated cost.
 
-**On toxicity, one question scored within a point of Opus.** The decision
-model scored 74.0% against Opus's 75.3%, a difference the paired test can't
-separate from noise (p = 0.46), at about 1/80th of Opus's estimated cost and a
-seventh of the latency. They err differently: the decision model flagged 73
-clean comments and missed 83 toxic ones, where Opus flagged 35 and missed 113.
+**On toxicity, one question was enough.** The decision model scored 74.0%,
+1.3 points below Opus (paired exact test, p = 0.46), at about 1/80th of Opus's
+estimated cost. They make different mistakes: the decision model flagged 73
+clean comments and missed 83 toxic ones. Opus flagged 35 and missed 113.
 
-**A bad question shows up immediately.** On toxicity the checks hurt,
-and the answers say why. "Is its tone hostile, contemptuous or mocking?"
-answered yes for 181 of the 300 clean comments, including ordinary political
-commentary. With an "any" rule, one over-broad question sinks precision. One
-probability would have hidden this. Here it took one count per question to
-find. Dropping that question after the fact removes 123 false positives and 61
-true positives, which lifts the decision model's checks to 77.8% and Opus's to
-80.3%. We chose that change after seeing the data, so treat those numbers as a
-hypothesis to test on fresh data, not a result.
+**One bad question sank the toxicity checks, and the answers showed which.**
+"Is its tone hostile, contemptuous or mocking?" said yes to 181 of the 300
+clean comments, and under the "any" rule each of those became a toxic label.
+Because every answer is recorded, one count per question found it. Dropping
+that question removes 123 false positives and 61 true positives, lifting the
+decision model's checks to 77.8% and Opus's to 80.3%. We chose that change
+after seeing the data, so treat it as a lead to test on fresh data.
 
-So the advice holds with a condition. Write narrow, factual questions, measure
-what each one adds to the combined rule, and validate any change on data you
-didn't tune on.
+The questions are the work. Before trusting a rule, count what each question
+catches that the others don't, on data you didn't tune on.
 
-**Decisions repeat.** We ran the decision model's five checks twice on all
-1,800 items. Across the 9,000 answers, 47 flipped, and 10 decisions changed:
-2 of 600 tickets, 7 of 600 comments and 1 of 600 messages, at temperature 0.
-GPU batching can change results between runs, as
+**A busy GPU undercuts the API price.** With a full queue, one L40S made 45.6
+one-question toxicity decisions a second and 32.1 spam decisions. It costs less
+than the Opus estimate above roughly one decision every two seconds for
+toxicity, or one a second for spam.
+
+**Decisions mostly repeat.** We ran the decision model's checks twice on all
+1,200 items at temperature 0. Of 6,000 answers, 27 flipped, and 8 decisions
+changed. We didn't isolate the cause, but batching can change outputs between
+runs, as
 [Thinking Machines showed](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/).
-In a separate test on this model, turning on vLLM's batch-invariant mode
+In a separate test on this model, vLLM's batch-invariant mode
 (`VLLM_BATCH_INVARIANT=1`) took decision flips across 1,000 repeated audit-log
 events from 3 to 0.
 
-## A dataset that couldn't measure accuracy
-
-We started with a popular synthetic support-ticket dataset,
-[Tobi-Bueck/customer-support-tickets](https://huggingface.co/datasets/Tobi-Bueck/customer-support-tickets),
-and asked whether each ticket was urgent. Every model and approach landed
-between 55% and 62%, Opus included. The six model-and-approach pairs agreed
-with each other 75% to 93% of the time, and where all six agreed, they matched
-the dataset's priority label for 246 of 390 tickets, 63%. Reading the
-disagreements showed why: the synthetic labels often don't follow from the
-text, such as requests for tutorial links marked high priority. The dataset still gave us cost
-and latency figures, but not accuracy, so it isn't in the results above. Check that a
-benchmark's labels follow from its inputs before you trust a score on it.
-
 ## Caveats
 
-Six hundred items per task gives confidence intervals of about three to four
-points per score. We compared models with paired tests on the same items. We
-balanced the samples, so precision here reflects 50% prevalence: at 1% spam,
-the same error rates would give the five checks about 50% precision, and the
-toxicity sample leaves out comments its raters split on. We wrote one set of
-questions per task, and better questions would score differently. Opus ran
-through the Claude Code CLI. Raw token probabilities
-aren't always [calibrated](https://arxiv.org/abs/2407.01122), which matters if
-you use the scores, not only the 0.5 decision. And small decision models are
-[weak at long-horizon work](https://arxiv.org/abs/2610.21244): this is for the
-bounded decisions inside an agent, not its planning.
+The 95% intervals for single scores span 2.4 to 7.7 points, so we compared
+models with paired tests on the same items. The samples are balanced, so
+precision reflects 50% prevalence: at 1% spam, the same error rates would give
+the five checks about 50% precision. The toxicity sample leaves out comments
+its raters split on. We wrote one set of questions per task, and better
+questions would score differently. Raw token probabilities aren't always
+[calibrated](https://arxiv.org/abs/2407.01122), which matters if you use the
+scores and not only the 0.5 cut. Small decision models are also
+[weak at long-horizon work](https://arxiv.org/abs/2610.21244), so this is for
+the bounded decisions inside an agent, not its planning.
+
+We also tried a popular synthetic support-ticket dataset,
+[Tobi-Bueck/customer-support-tickets](https://huggingface.co/datasets/Tobi-Bueck/customer-support-tickets),
+asking whether each ticket was urgent. Every model scored between 55% and 62%
+against its priority labels, Opus included, and many tickets marked high
+priority read as routine. We didn't validate those labels as urgency, so the
+results leave that dataset out.
 
 ## Try it
 
 The [benchmark harness](/blog/ask-the-questions-behind-the-decision/bench.py)
-is one Python file, with the exact questions and rules, and
-[sample.py](/blog/ask-the-questions-behind-the-decision/sample.py) rebuilds
-the samples. Set `OPENAI_BASE_URL`
-to any OpenAI-compatible endpoint that returns log probabilities, swap in the questions and rule behind your own decision,
-and run it on a labeled sample of your traffic. On Modelplane, a decision model
-is one more ModelDeployment behind the gateway your agents already use.
+is one Python file with the exact questions and rules, and
+[sample.py](/blog/ask-the-questions-behind-the-decision/sample.py) rebuilds our
+samples. Point `OPENAI_BASE_URL` at any OpenAI-compatible endpoint that returns
+log probabilities, swap in the questions behind your own decision, and run it
+on a labeled sample of your traffic. On Modelplane, the decision model is one
+more ModelDeployment behind the gateway your agents already use.
