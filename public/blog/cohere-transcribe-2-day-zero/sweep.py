@@ -3,9 +3,11 @@
 Downloads Cohere's 28 FLEURS test clips from Hugging Face, then for each concurrency level
 keeps N requests in flight for DURATION seconds against BASE/v1/audio/transcriptions.
 Reports audio seconds transcribed per wall second (RTFx), latency percentiles and errors
-as one JSON line per level.
+as one JSON line per level. Each request appends 1 to 200 ms of silence to its clip, so no
+two requests carry the same bytes and the engine can't reuse cached work from an earlier one.
+BASE is the engine's own address (no auth), and the model is the first one /v1/models lists.
 """
-import concurrent.futures as cf, json, os, random, threading, time, urllib.request, uuid
+import concurrent.futures as cf, io, json, os, random, threading, time, urllib.request, uuid, wave
 
 BASE = os.environ["BASE"]
 LEVELS = [int(x) for x in os.environ.get("LEVELS", "1,8,32,64,128,256").split(",")]
@@ -21,8 +23,20 @@ model = json.load(urllib.request.urlopen(f"{BASE}/v1/models"))["data"][0]["id"]
 print(json.dumps({"model": model, "clips": len(clips), "audio_s": round(sum(c[1] for c in clips), 1)}), flush=True)
 
 
+def unique(data):
+    with wave.open(io.BytesIO(data)) as w:
+        params, frames = w.getparams(), w.readframes(w.getnframes())
+        pad = random.randint(1, 200) * w.getframerate() // 1000 * w.getsampwidth() * w.getnchannels()
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as o:
+        o.setparams(params)
+        o.writeframes(frames + b"\0" * pad)
+    return buf.getvalue()
+
+
 def one(clip):
     data, dur, lang = clip
+    data = unique(data)
     b = uuid.uuid4().hex
     body = b"".join(f'--{b}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
                     for k, v in (("model", model), ("language", lang)))

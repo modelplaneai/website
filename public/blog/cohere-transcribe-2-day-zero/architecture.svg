@@ -14,7 +14,7 @@
 
 <!-- client -->
 <rect x="20" y="210" width="150" height="70" rx="6" fill="#183D54" stroke="#2C5067"/>
-<text x="95" y="238" text-anchor="middle" fill="#FFFFFF" font-weight="600">call_to_claim.py</text>
+<text x="95" y="238" text-anchor="middle" fill="#FFFFFF" font-weight="600">live.py</text>
 <text x="95" y="258" text-anchor="middle" fill="#B0AFCC">one URL, one key</text>
 
 <!-- gateway -->

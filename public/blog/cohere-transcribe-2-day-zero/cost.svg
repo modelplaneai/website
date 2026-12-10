@@ -13,12 +13,12 @@
 <text x="32.0" y="140.0" fill="#AD7BFC" text-anchor="start" font-size="11" font-weight="600" font-family="Inter, -apple-system, 'Segoe UI', sans-serif" letter-spacing="1.2">SELF-HOSTED WITH MODELPLANE</text>
 <text x="32.0" y="174.0" fill="#FFFFFF" text-anchor="start" font-size="13" font-weight="600" font-family="Inter, -apple-system, 'Segoe UI', sans-serif" >L40S, 128 requests in flight</text>
 <line x1="300" x2="740" y1="169" y2="169" stroke="#21465E" stroke-opacity="0.6"/>
-<circle cx="340.7" cy="169" r="7" fill="#AD7BFC" stroke="#00263C" stroke-width="2"/>
-<text x="354.7" y="173.0" fill="#FFFFFF" text-anchor="start" font-size="12" font-weight="600" font-family="'DM Mono', ui-monospace, Menlo, monospace" >$0.0019</text>
+<circle cx="341.0" cy="169" r="7" fill="#AD7BFC" stroke="#00263C" stroke-width="2"/>
+<text x="355.0" y="173.0" fill="#FFFFFF" text-anchor="start" font-size="12" font-weight="600" font-family="'DM Mono', ui-monospace, Menlo, monospace" >$0.0019</text>
 <text x="32.0" y="208.0" fill="#FFFFFF" text-anchor="start" font-size="13" font-weight="600" font-family="Inter, -apple-system, 'Segoe UI', sans-serif" >L40S, one request at a time</text>
 <line x1="300" x2="740" y1="203" y2="203" stroke="#21465E" stroke-opacity="0.6"/>
-<circle cx="495.8" cy="203" r="7" fill="#AD7BFC" stroke="#00263C" stroke-width="2"/>
-<text x="509.8" y="207.0" fill="#FFFFFF" text-anchor="start" font-size="12" font-weight="600" font-family="'DM Mono', ui-monospace, Menlo, monospace" >$0.022</text>
+<circle cx="496.2" cy="203" r="7" fill="#AD7BFC" stroke="#00263C" stroke-width="2"/>
+<text x="510.2" y="207.0" fill="#FFFFFF" text-anchor="start" font-size="12" font-weight="600" font-family="'DM Mono', ui-monospace, Menlo, monospace" >$0.022</text>
 <text x="32.0" y="242.0" fill="#8B8AAE" text-anchor="start" font-size="11" font-weight="600" font-family="Inter, -apple-system, 'Segoe UI', sans-serif" letter-spacing="1.2">HOSTED APIS, LIST PRICE</text>
 <text x="32.0" y="276.0" fill="#B0AFCC" text-anchor="start" font-size="13" font-weight="400" font-family="Inter, -apple-system, 'Segoe UI', sans-serif" >OpenAI gpt-4o-mini-transcribe</text>
 <line x1="300" x2="740" y1="271" y2="271" stroke="#21465E" stroke-opacity="0.6"/>
@@ -44,6 +44,6 @@
 <line x1="300" x2="740" y1="441" y2="441" stroke="#21465E" stroke-opacity="0.6"/>
 <circle cx="674.9" cy="441" r="5.5" fill="#8B8AAE" stroke="#00263C" stroke-width="2"/>
 <text x="688.9" y="445.0" fill="#B0AFCC" text-anchor="start" font-size="12" font-weight="400" font-family="'DM Mono', ui-monospace, Menlo, monospace" >$0.36</text>
-<path d="M410.7,169 H708.8 V271 H690.8" fill="none" stroke="#AD7BFC" stroke-opacity="0.65" stroke-width="1.5" stroke-dasharray="3 4"/>
+<path d="M411.0,169 H708.8 V271 H690.8" fill="none" stroke="#AD7BFC" stroke-opacity="0.65" stroke-width="1.5" stroke-dasharray="3 4"/>
 <text x="718.8" y="228.0" fill="#AD7BFC" text-anchor="start" font-size="24" font-weight="700" font-family="Outfit, Inter, -apple-system, 'Segoe UI', sans-serif" >95x</text>
 </svg>
