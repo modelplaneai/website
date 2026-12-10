@@ -85,6 +85,8 @@ parses the multipart audio APIs, and with it the same deployment answers through
 the gateway. Modelplane [TODO: version and PR link] uses v1.1.0 as its default
 picker.
 
+![The request path: a client calls one gateway URL, which routes audio to Transcribe 2 and the transcript to MiMo, each through its own endpoint picker. The Modelplane control plane places each deployment on a cluster.](/blog/cohere-transcribe-2-day-zero/architecture.svg)
+
 ## Checking it's right
 
 A server that returns text isn't proof that it serves the model correctly.
