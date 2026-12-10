@@ -10,7 +10,7 @@ authors:
     github: "https://github.com/dennis-upbound"
     bio: "Dennis is a Principal AI Engineer at Upbound and a core maintainer of Modelplane. He's spent the last two decades on cloud infrastructure and, more recently, AI agents, and is now bringing that work to AI inference with Modelplane."
 tags: ["inference", "models", "speech"]
-draft: true
+draft: false
 ---
 
 Cohere released [Transcribe 2](https://huggingface.co/CohereLabs/cohere-transcribe-2.0)
@@ -78,14 +78,45 @@ curl -s $GATEWAY/v1/audio/transcriptions -H "Authorization: Bearer $KEY" \
 ## Routing audio through the endpoint picker
 
 Modelplane fronts every engine with an [llm-d](https://github.com/llm-d/llm-d-router)
-endpoint picker, which parses each request to choose a replica. llm-d-router
-v0.9.0 has no parser for `/v1/audio/transcriptions`, so it rejected the request
-before it reached the engine. [v1.1.0](https://github.com/llm-d/llm-d-router/releases/tag/v1.1.0)
-parses the multipart audio APIs, and with it the same deployment answers through
-the gateway. [Modelplane#728](https://github.com/modelplaneai/modelplane/pull/728)
-makes v1.1.0 Modelplane's default picker.
+endpoint picker, which parses each request to choose a replica. Modelplane's
+default picker, llm-d-router v0.9.0, has no parser for
+`/v1/audio/transcriptions`, so it rejects the request before it reaches the
+engine ([modelplane#692](https://github.com/modelplaneai/modelplane/issues/692)).
+[v1.1.0](https://github.com/llm-d/llm-d-router/releases/tag/v1.1.0) parses the
+multipart audio APIs.
 
-![The request path: a client calls one gateway URL, which routes audio to Transcribe 2 and the transcript to MiMo, each through its own endpoint picker. The Modelplane control plane places each deployment on a cluster.](/blog/cohere-transcribe-2-day-zero/architecture.svg)
+A deployment doesn't have to wait for Modelplane to change its default. With
+`router: EndpointPicker`, it brings its own picker, and Modelplane still
+composes the InferencePool, Service and RBAC around it. This deployment runs
+v1.1.0:
+
+```yaml
+spec:
+  template:
+    spec:
+      serving:
+        router: EndpointPicker
+        endpointPicker:
+          template:
+            spec:
+              containers:
+              - name: epp
+                image: ghcr.io/llm-d/llm-d-router-endpoint-picker:v1.1.0
+                args:
+                - --pool-name=$(MODELPLANE_POOL_NAME)
+                - --config-file=$(MODELPLANE_PICKER_CONFIG)
+                # pool namespace, ports and metrics flags omitted for brevity
+          config: { ... }  # the same scorers as Modelplane's default picker
+```
+
+[modelplane#728](https://github.com/modelplaneai/modelplane/pull/728) makes
+v1.1.0 the default and adds a speech-to-text example
+([modelplane#285](https://github.com/modelplaneai/modelplane/issues/285)).
+Under concurrent load, some uploads still fail through v1.1.0: 2 of 84 requests,
+sent 28 at a time, came back as `multipart: NextPart: bufio: buffer full` or as
+vLLM's `Invalid multipart data`. A client retry gets past it.
+
+![A client sends audio and then the transcript to one gateway URL. The gateway routes each to its model through that model's endpoint picker, and the Modelplane control plane places each deployment on a cluster.](/blog/cohere-transcribe-2-day-zero/architecture.svg)
 
 ## Checking it's right
 
@@ -111,34 +142,37 @@ it's the model and not the serving.
 ## From phone call to claim
 
 Insurers record first-notice-of-loss calls, and someone has to type each one
-into a claim. We scripted a 63-second call about a tree through a roof, voiced
-it with text-to-speech, and ran it through two models on the same cluster.
-Transcribe 2 wrote the transcript, and Xiaomi's MiMo-V2.6-Flash filled a claim
-record from it in 8 seconds. {/* TODO(dennis): confirm MiMo's weights license before naming it open */}
+into a claim. We scripted a 63-second call about a tree through a roof and
+voiced it with text-to-speech. Then we played it back as if it were live. At
+each pause, the client sends the last utterance to Transcribe 2 through the
+gateway, and the line appears 0.5 to 1.7 seconds after it's spoken, measured
+from a laptop. When the call ends, Xiaomi's MIT-licensed MiMo-V2.6-Flash, on the
+same gateway, fills a claim record from the transcript in about 9 seconds.
 
-<Video src="/blog/cohere-transcribe-2-day-zero/transcribe-demo.mp4" poster="/blog/cohere-transcribe-2-day-zero/demo-poster.png" caption="The call, then Transcribe 2 and MiMo answering through the Modelplane gateway" />
+<Video src="/blog/cohere-transcribe-2-day-zero/transcribe-demo.mp4" poster="/blog/cohere-transcribe-2-day-zero/demo-poster.png" caption="The call, transcribed as it plays, then the claim from MiMo. Both models answer through the Modelplane gateway." />
 
-```json title="fnol-call.claim.json (trimmed)"
+```json title="fnol-call.live.json, claim (trimmed)"
 {
   "policy_number": "H04471928",
-  "claimant_name": "Daniel Okafer",
-  "loss_date_time": "11:30 PM the night prior to the call (exact calendar date not stated)",
+  "claimant_name": "Daniel Okafa",
+  "loss_date_time": "11:30 PM the previous night (exact calendar date not stated)",
   "loss_address": "418 Willow Creek Drive, Madison, Wisconsin",
-  "cause_of_loss": "Storm damage, tree fell through roof of back bedroom during overnight storm",
+  "cause_of_loss": "Storm damage - tree fell through roof of back bedroom during storm",
   "injuries": false,
   "estimated_contents_total_usd": 2000,
   "follow_up_flags": [
-    "Exact calendar date of loss not confirmed, confirm with claimant",
-    "No contractor/roofer estimate yet, pending Friday inspection",
-    "Personal property values not itemized (only aggregate ~$2,000 given)",
-    "Possible additional living expense (hotel) costs, verify whether incurred"
+    "Missing exact calendar date of loss",
+    "No contractor/roofer estimate yet - pending Friday inspection",
+    "Personal property values not itemized - only aggregate ~$2,000 provided",
+    "Active water intrusion - ongoing damage risk, urgency for mitigation/repair",
+    "Possible additional living expense (hotel) claim - confirm if family vacates home"
   ]
 }
 ```
 
 The transcript got the policy number and the surname wrong. The caller spelled the policy number
 "H O 4 4 7 1 9 2 8", and Transcribe 2 heard the letter O as a zero. It also
-wrote "Okafer" for "Okafor". A production intake would check both against the
+wrote "Okafa" for "Okafor". A production intake would check both against the
 policy record.
 
 The audio, transcript and claim stay on our own GPUs.
@@ -180,12 +214,15 @@ endpoint. Set `GATEWAY` and `API_KEY` and point them at your own deployment.
 - [parity.py](/blog/cohere-transcribe-2-day-zero/parity.py) checks a deployment
   against the reference transcripts in the model's
   [tests folder](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-vllm/tree/main/tests).
-- [call_to_claim.py](/blog/cohere-transcribe-2-day-zero/call_to_claim.py) turns
-  a recording into a claim with any chat model on the same gateway. The call's
-  [script](/blog/cohere-transcribe-2-day-zero/call-script.txt) is there too.
+- [modeldeployment.yaml](/blog/cohere-transcribe-2-day-zero/modeldeployment.yaml)
+  is the whole deployment, with Cohere's flags and the v1.1.0 picker.
+- [live.py](/blog/cohere-transcribe-2-day-zero/live.py) transcribes a recording
+  as if it were live and turns it into a claim with any chat model on the same
+  gateway, using [call_to_claim.py](/blog/cohere-transcribe-2-day-zero/call_to_claim.py).
+  The call's [script](/blog/cohere-transcribe-2-day-zero/call-script.txt) is
+  there too.
 - [sweep.py](/blog/cohere-transcribe-2-day-zero/sweep.py) runs the throughput
   sweep. Its [results](/blog/cohere-transcribe-2-day-zero/sweep-results.jsonl)
   and [blogcharts.py](/blog/cohere-transcribe-2-day-zero/blogcharts.py) rebuild
   both charts.
 
-{/* TODO(dennis): link the Modelplane example manifest once the picker PR merges. */}
