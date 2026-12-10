@@ -82,8 +82,8 @@ endpoint picker, which parses each request to choose a replica. llm-d-router
 v0.9.0 has no parser for `/v1/audio/transcriptions`, so it rejected the request
 before it reached the engine. [v1.1.0](https://github.com/llm-d/llm-d-router/releases/tag/v1.1.0)
 parses the multipart audio APIs, and with it the same deployment answers through
-the gateway. Modelplane [TODO: version and PR link] uses v1.1.0 as its default
-picker.
+the gateway. [Modelplane#728](https://github.com/modelplaneai/modelplane/pull/728)
+makes v1.1.0 Modelplane's default picker.
 
 ![The request path: a client calls one gateway URL, which routes audio to Transcribe 2 and the transcript to MiMo, each through its own endpoint picker. The Modelplane control plane places each deployment on a cluster.](/blog/cohere-transcribe-2-day-zero/architecture.svg)
 
