@@ -1,0 +1,152 @@
+---
+title: "Cohere Transcribe 2 on Modelplane: from phone call to claim on open weights"
+description: "We served Cohere's new Apache 2.0 speech model on one L40S the week Cohere released it and matched Cohere's reference outputs. Then it turned a recorded insurance call into a structured claim."
+date: "2026-12-10"
+authors:
+  - name: "Dennis Ramdass"
+    title: "Principal AI Engineer, Upbound"
+    url: "https://github.com/dennis-upbound"
+    avatar: "/authors/dennis.jpg"
+    github: "https://github.com/dennis-upbound"
+    bio: "Dennis is a Principal AI Engineer at Upbound and a core maintainer of Modelplane. He's spent the last two decades on cloud infrastructure and, more recently, AI agents, and is now bringing that work to AI inference with Modelplane."
+tags: ["inference", "models", "speech"]
+draft: true
+---
+
+Cohere released [Transcribe 2](https://huggingface.co/CohereLabs/cohere-transcribe-2.0)
+this week under Apache 2.0: a 2B speech recognition model and a 450M Nano. We
+served the 2B model on one NVIDIA L40S and checked its output against Cohere's
+own reference transcripts. Then we made it the first stage of a claims intake
+pipeline on models we host.
+
+## Deploying it with Modelplane
+
+Cohere publishes the weights in vLLM's layout as
+[`cohere-transcribe-2.0-vllm`](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-vllm),
+with a matching image, `vllm/vllm-openai:cohere-asr-v2`. Stable transformers
+doesn't support it yet. The engine runs from that image alone, and the
+deployment below uses Cohere's recommended flags, trimmed for space:
+
+```yaml
+apiVersion: modelplane.ai/v1alpha1
+kind: ModelDeployment
+metadata:
+  name: cohere-transcribe-2
+  namespace: ml-team
+spec:
+  replicas: 1
+  template:
+    spec:
+      engines:
+      - name: vllm
+        members:
+        - role: Standalone
+          nodeSelector:
+            devices:
+            - name: gpu
+              count: 1
+              selectors:
+              - cel: device.driver == "gpu.nvidia.com" && device.attributes["gpu.nvidia.com"].architecture == "Ada Lovelace"
+          template:
+            spec:
+              containers:
+              - name: engine
+                image: vllm/vllm-openai:cohere-asr-v2
+                command: ["vllm", "serve", "CohereLabs/cohere-transcribe-2.0-vllm"]
+                args:
+                - --served-model-name=$(MODELPLANE_SERVED_MODEL_NAME)
+                - --trust-remote-code
+                - --max-num-seqs=1024
+                - --max-num-batched-tokens=16384
+                - --gpu-memory-utilization=0.9
+                # Cohere's --kernel-config and --compilation-config omitted for brevity
+                env:
+                - {name: VLLM_USE_V2_MODEL_RUNNER, value: "1"}
+                - {name: VLLM_MAX_AUDIO_PREPROCESS_WORKERS, value: "3"}
+```
+
+The 2B checkpoint is 4 GiB, so a 48 GB L40S leaves most of its memory for
+batching. The engine serves OpenAI's `/v1/audio/transcriptions` API, so
+existing Whisper API clients work unchanged once they point at the Modelplane
+gateway:
+
+```bash
+curl -s $GATEWAY/v1/audio/transcriptions -H "Authorization: Bearer $KEY" \
+  -F model=ml-team/cohere-transcribe-2 -F language=en -F file=@call.wav
+```
+
+## Routing audio through the endpoint picker
+
+Modelplane fronts every engine with an [llm-d](https://github.com/llm-d/llm-d-router)
+endpoint picker, which parses each request to choose a replica. llm-d-router
+v0.9.0 has no parser for `/v1/audio/transcriptions`, so it rejected the request
+before it reached the engine. [v1.1.0](https://github.com/llm-d/llm-d-router/releases/tag/v1.1.0)
+parses the multipart audio APIs, and with it the same deployment answers through
+the gateway. Modelplane [TODO: version and PR link] uses v1.1.0 as its default
+picker.
+
+## Checking it's right
+
+A server that returns text isn't proof that it serves the model correctly.
+Cohere's repo includes 28 [FLEURS](https://huggingface.co/datasets/google/fleurs)
+clips, two in each of 14 languages, with the human transcript and Cohere's own
+reference output for each. We sent all 28 through the Modelplane gateway and
+compared.
+
+| Check | Result |
+| --- | --- |
+| Error rate against human transcripts, ours | 11.55% |
+| Error rate against human transcripts, Cohere's reference output | 11.55% |
+| Clips matching Cohere's reference output exactly | 26 of 28 |
+| Median latency per clip, one at a time, from a laptop | 1.6 s |
+
+We score word error rate, and character error rate for scripts that don't put
+spaces between words. One Japanese clip differs from Cohere's output by a
+comma. On an English clip, Cohere's own transformers and NeMo runs also disagree. The
+worst clip, at 92%, repeats a sentence in Cohere's reference output too, so
+it's the model and not the serving.
+
+## From phone call to claim
+
+Insurers record first-notice-of-loss calls, and someone has to type each one
+into a claim. We scripted a 63-second call about a tree through a roof, voiced
+it with text-to-speech, and ran it through two models on the same cluster.
+Transcribe 2 wrote the transcript, and Xiaomi's MiMo-V2.6-Flash filled a claim
+record from it in 8 seconds. {/* TODO(dennis): confirm MiMo's weights license before naming it open */}
+
+<Video src="/blog/cohere-transcribe-2-day-zero/transcribe-demo.mp4" poster="/blog/cohere-transcribe-2-day-zero/demo-poster.png" caption="The call, then Transcribe 2 and MiMo answering through the Modelplane gateway" />
+
+```json title="fnol-call.claim.json (trimmed)"
+{
+  "policy_number": "H04471928",
+  "claimant_name": "Daniel Okafer",
+  "loss_date_time": "11:30 PM the night prior to the call (exact calendar date not stated)",
+  "loss_address": "418 Willow Creek Drive, Madison, Wisconsin",
+  "cause_of_loss": "Storm damage, tree fell through roof of back bedroom during overnight storm",
+  "injuries": false,
+  "estimated_contents_total_usd": 2000,
+  "follow_up_flags": [
+    "Exact calendar date of loss not confirmed, confirm with claimant",
+    "No contractor/roofer estimate yet, pending Friday inspection",
+    "Personal property values not itemized (only aggregate ~$2,000 given)",
+    "Possible additional living expense (hotel) costs, verify whether incurred"
+  ]
+}
+```
+
+The transcript got the policy number and the surname wrong. The caller spelled the policy number
+"H O 4 4 7 1 9 2 8", and Transcribe 2 heard the letter O as a zero. It also
+wrote "Okafer" for "Okafor". A production intake would check both against the
+policy record.
+
+The audio, transcript and claim stay on our own GPUs.
+
+## Cost per audio hour
+
+[TODO: concurrency sweep with the rig. One L40S transcribes N audio hours per
+wall-clock hour at M concurrent streams, which at the g6e.xlarge on-demand rate
+is $X per audio hour, against hosted speech-to-text list prices.]
+
+## Try it
+
+[TODO: link the recipe and the parity script.]
