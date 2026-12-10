@@ -143,10 +143,47 @@ The audio, transcript and claim stay on our own GPUs.
 
 ## Cost per audio hour
 
-[TODO: concurrency sweep with the rig. One L40S transcribes N audio hours per
-wall-clock hour at M concurrent streams, which at the g6e.xlarge on-demand rate
-is $X per audio hour, against hosted speech-to-text list prices.]
+To find what one GPU can do, I ran a Job in the cluster that keeps a fixed
+number of requests in flight against the engine for 90 seconds, drawing at
+random from the same 28 clips. It sends requests straight to the vLLM pod. The
+numbers measure the GPU and not the gateway. Throughput is audio seconds transcribed per
+wall-clock second, which is also audio hours per hour.
+
+![Audio hours transcribed per hour on one L40S and p95 latency per request, at 1 to 256 requests in flight](/blog/cohere-transcribe-2-day-zero/throughput.svg)
+
+One request at a time, the L40S transcribes 86 audio hours an hour, with a
+median of 0.18 seconds per clip. Throughput levels off at 983 audio hours an
+hour from 128 requests in flight, where p95 latency is 4.4 seconds. Doubling to
+256 adds only queueing. At 64 in flight it still does 872 audio hours an hour
+with a p95 of 2.4 seconds. No request failed at any level.
+
+A g6e.xlarge, which has one L40S, costs $1.861 an hour on demand in us-east-1.
+Kept busy at 128 in flight, that's $0.0019 per audio hour.
+
+![Dollars per audio hour: one L40S at 128 requests in flight and one request at a time, against hosted speech-to-text list prices](/blog/cohere-transcribe-2-day-zero/cost.svg)
+
+The hosted prices are list prices per audio minute, times 60. The models differ
+in accuracy and features, and I didn't measure theirs, so read this as cost and
+not as a quality comparison. The GPU costs the same whether it's busy or idle,
+and it undercuts the cheapest list price, $0.18 per audio hour, from about 10
+audio hours each hour, around 1% of its capacity.
+
+The FLEURS clips run 10 to 26 seconds. I didn't test longer recordings.
 
 ## Try it
 
-[TODO: link the recipe and the parity script.]
+The scripts behind every number here run against any OpenAI-compatible
+endpoint. Set `GATEWAY` and `API_KEY` and point them at your own deployment.
+
+- [parity.py](/blog/cohere-transcribe-2-day-zero/parity.py) checks a deployment
+  against the reference transcripts in the model's
+  [tests folder](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-vllm/tree/main/tests).
+- [call_to_claim.py](/blog/cohere-transcribe-2-day-zero/call_to_claim.py) turns
+  a recording into a claim with any chat model on the same gateway. The call's
+  [script](/blog/cohere-transcribe-2-day-zero/call-script.txt) is there too.
+- [sweep.py](/blog/cohere-transcribe-2-day-zero/sweep.py) runs the throughput
+  sweep. Its [results](/blog/cohere-transcribe-2-day-zero/sweep-results.jsonl)
+  and [blogcharts.py](/blog/cohere-transcribe-2-day-zero/blogcharts.py) rebuild
+  both charts.
+
+{/* TODO(dennis): link the Modelplane example manifest once the picker PR merges. */}

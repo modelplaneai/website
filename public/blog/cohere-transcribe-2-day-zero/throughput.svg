@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 560" font-family="Inter, system-ui, sans-serif" font-size="13">
+<rect width="760" height="560" fill="#ffffff"/>
+<text x="70.0" y="26.0" fill="#191919" text-anchor="start" font-size="15" font-weight="600">One L40S transcribes up to 983 audio hours an hour</text>
+<text x="70.0" y="46.0" fill="#666666" text-anchor="start" font-size="13" font-weight="400">Cohere Transcribe 2 on vLLM, 28 FLEURS clips in 14 languages, requests sent from inside the cluster</text>
+<text x="70.0" y="80.0" fill="#191919" text-anchor="start" font-size="13" font-weight="600">Audio hours transcribed per hour</text>
+<line x1="70" x2="710.0" y1="290.0" y2="290.0" stroke="#e6e6e6"/>
+<text x="62.0" y="294.0" fill="#666666" text-anchor="end" font-size="13" font-weight="400">0</text>
+<line x1="70" x2="710.0" y1="223.3" y2="223.3" stroke="#e6e6e6"/>
+<text x="62.0" y="227.3" fill="#666666" text-anchor="end" font-size="13" font-weight="400">500</text>
+<line x1="70" x2="710.0" y1="156.7" y2="156.7" stroke="#e6e6e6"/>
+<text x="62.0" y="160.7" fill="#666666" text-anchor="end" font-size="13" font-weight="400">1,000</text>
+<line x1="70" x2="710.0" y1="90.0" y2="90.0" stroke="#e6e6e6"/>
+<text x="62.0" y="94.0" fill="#666666" text-anchor="end" font-size="13" font-weight="400">1,500</text>
+<polyline points="110.0,278.5 327.5,255.5 472.5,205.0 545.0,173.8 617.5,158.9 690.0,159.2" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="110.0" cy="278.5" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="327.5" cy="255.5" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="472.5" cy="205.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="545.0" cy="173.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="617.5" cy="158.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="690.0" cy="159.2" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="617.5" y="146.9" fill="#191919" text-anchor="middle" font-size="13" font-weight="600">983</text>
+<text x="70.0" y="340.0" fill="#191919" text-anchor="start" font-size="13" font-weight="600">p95 latency per request, seconds</text>
+<line x1="70" x2="710.0" y1="490.0" y2="490.0" stroke="#e6e6e6"/>
+<text x="62.0" y="494.0" fill="#666666" text-anchor="end" font-size="13" font-weight="400">0.0</text>
+<line x1="70" x2="710.0" y1="455.0" y2="455.0" stroke="#e6e6e6"/>
+<text x="62.0" y="459.0" fill="#666666" text-anchor="end" font-size="13" font-weight="400">2.5</text>
+<line x1="70" x2="710.0" y1="420.0" y2="420.0" stroke="#e6e6e6"/>
+<text x="62.0" y="424.0" fill="#666666" text-anchor="end" font-size="13" font-weight="400">5.0</text>
+<line x1="70" x2="710.0" y1="385.0" y2="385.0" stroke="#e6e6e6"/>
+<text x="62.0" y="389.0" fill="#666666" text-anchor="end" font-size="13" font-weight="400">7.5</text>
+<line x1="70" x2="710.0" y1="350.0" y2="350.0" stroke="#e6e6e6"/>
+<text x="62.0" y="354.0" fill="#666666" text-anchor="end" font-size="13" font-weight="400">10</text>
+<polyline points="110.0,485.8 327.5,476.3 472.5,467.2 545.0,456.3 617.5,429.0 690.0,367.5" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="110.0" cy="485.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="327.5" cy="476.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="472.5" cy="467.2" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="545.0" cy="456.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="617.5" cy="429.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="690.0" cy="367.5" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="690.0" y="355.5" fill="#191919" text-anchor="middle" font-size="13" font-weight="600">8.7</text>
+<text x="110.0" y="516.0" fill="#666666" text-anchor="middle" font-size="13" font-weight="400">1</text>
+<text x="327.5" y="516.0" fill="#666666" text-anchor="middle" font-size="13" font-weight="400">8</text>
+<text x="472.5" y="516.0" fill="#666666" text-anchor="middle" font-size="13" font-weight="400">32</text>
+<text x="545.0" y="516.0" fill="#666666" text-anchor="middle" font-size="13" font-weight="400">64</text>
+<text x="617.5" y="516.0" fill="#666666" text-anchor="middle" font-size="13" font-weight="400">128</text>
+<text x="690.0" y="516.0" fill="#666666" text-anchor="middle" font-size="13" font-weight="400">256</text>
+<text x="400.0" y="544.0" fill="#666666" text-anchor="middle" font-size="13" font-weight="400">Requests in flight (log scale)</text>
+</svg>

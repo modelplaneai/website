@@ -1,0 +1,7 @@
+{"model": "ml-team/cohere-transcribe-2", "clips": 28, "audio_s": 488.4}
+{"concurrency": 1, "requests": 444, "errors": 0, "wall_s": 90.2, "audio_s": 7754.4, "rtfx": 86.0, "p50_s": 0.181, "p95_s": 0.303, "p99_s": 0.357}
+{"concurrency": 8, "requests": 1330, "errors": 0, "wall_s": 90.3, "audio_s": 23357.8, "rtfx": 258.6, "p50_s": 0.486, "p95_s": 0.981, "p99_s": 1.233}
+{"concurrency": 32, "requests": 3292, "errors": 0, "wall_s": 90.3, "audio_s": 57559.4, "rtfx": 637.7, "p50_s": 0.792, "p95_s": 1.63, "p99_s": 1.931}
+{"concurrency": 64, "requests": 4528, "errors": 0, "wall_s": 90.4, "audio_s": 78812.7, "rtfx": 871.7, "p50_s": 1.142, "p95_s": 2.408, "p99_s": 2.931}
+{"concurrency": 128, "requests": 5069, "errors": 0, "wall_s": 90.5, "audio_s": 88967.4, "rtfx": 982.9, "p50_s": 2.04, "p95_s": 4.355, "p99_s": 5.318}
+{"concurrency": 256, "requests": 5086, "errors": 0, "wall_s": 90.7, "audio_s": 89014.4, "rtfx": 981.3, "p50_s": 4.086, "p95_s": 8.749, "p99_s": 10.479}

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 402" font-family="Inter, system-ui, sans-serif" font-size="13">
+<rect width="760" height="402" fill="#ffffff"/>
+<text x="20.0" y="26.0" fill="#191919" text-anchor="start" font-size="15" font-weight="600">A busy L40S transcribes an audio hour for $0.0019, 95x under the cheapest hosted API</text>
+<text x="20.0" y="46.0" fill="#666666" text-anchor="start" font-size="13" font-weight="400">Dollars per audio hour. L40S: g6e.xlarge, $1.861/hour on-demand. Hosted: list prices, 2026-12-10</text>
+<line x1="250.0" x2="250.0" y1="70" y2="368" stroke="#e6e6e6"/>
+<text x="250.0" y="386.0" fill="#666666" text-anchor="middle" font-size="13" font-weight="400">$0.00</text>
+<line x1="357.5" x2="357.5" y1="70" y2="368" stroke="#e6e6e6"/>
+<text x="357.5" y="386.0" fill="#666666" text-anchor="middle" font-size="13" font-weight="400">$0.10</text>
+<line x1="465.0" x2="465.0" y1="70" y2="368" stroke="#e6e6e6"/>
+<text x="465.0" y="386.0" fill="#666666" text-anchor="middle" font-size="13" font-weight="400">$0.20</text>
+<line x1="572.5" x2="572.5" y1="70" y2="368" stroke="#e6e6e6"/>
+<text x="572.5" y="386.0" fill="#666666" text-anchor="middle" font-size="13" font-weight="400">$0.30</text>
+<line x1="680.0" x2="680.0" y1="70" y2="368" stroke="#e6e6e6"/>
+<text x="680.0" y="386.0" fill="#666666" text-anchor="middle" font-size="13" font-weight="400">$0.40</text>
+<text x="240.0" y="97.0" fill="#191919" text-anchor="end" font-size="13" font-weight="600">L40S, 128 requests in flight</text>
+<rect x="250" y="84" width="3.0" height="22" rx="4" fill="#257de0"/>
+<text x="261.0" y="97.0" fill="#191919" text-anchor="start" font-size="13" font-weight="600">$0.0019</text>
+<text x="240.0" y="131.0" fill="#191919" text-anchor="end" font-size="13" font-weight="600">L40S, one request at a time</text>
+<rect x="250" y="118" width="23.3" height="22" rx="4" fill="#257de0"/>
+<text x="281.3" y="131.0" fill="#191919" text-anchor="start" font-size="13" font-weight="600">$0.022</text>
+<text x="240.0" y="165.0" fill="#666666" text-anchor="end" font-size="13" font-weight="400">OpenAI gpt-4o-mini-transcribe</text>
+<rect x="250" y="152" width="193.5" height="22" rx="4" fill="#b3b3b3"/>
+<text x="451.5" y="165.0" fill="#191919" text-anchor="start" font-size="13" font-weight="400">$0.18</text>
+<text x="240.0" y="199.0" fill="#666666" text-anchor="end" font-size="13" font-weight="400">Deepgram Nova-3, English</text>
+<rect x="250" y="186" width="277.4" height="22" rx="4" fill="#b3b3b3"/>
+<text x="535.4" y="199.0" fill="#191919" text-anchor="start" font-size="13" font-weight="400">$0.26</text>
+<text x="240.0" y="233.0" fill="#666666" text-anchor="end" font-size="13" font-weight="400">OpenAI gpt-transcribe</text>
+<rect x="250" y="220" width="290.2" height="22" rx="4" fill="#b3b3b3"/>
+<text x="548.2" y="233.0" fill="#191919" text-anchor="start" font-size="13" font-weight="400">$0.27</text>
+<text x="240.0" y="267.0" fill="#666666" text-anchor="end" font-size="13" font-weight="400">Deepgram Nova-3, multilingual</text>
+<rect x="250" y="254" width="335.4" height="22" rx="4" fill="#b3b3b3"/>
+<text x="593.4" y="267.0" fill="#191919" text-anchor="start" font-size="13" font-weight="400">$0.31</text>
+<text x="240.0" y="301.0" fill="#666666" text-anchor="end" font-size="13" font-weight="400">Amazon Transcribe, batch</text>
+<rect x="250" y="288" width="387.0" height="22" rx="4" fill="#b3b3b3"/>
+<text x="645.0" y="301.0" fill="#191919" text-anchor="start" font-size="13" font-weight="400">$0.36</text>
+<text x="240.0" y="335.0" fill="#666666" text-anchor="end" font-size="13" font-weight="400">OpenAI Whisper</text>
+<rect x="250" y="322" width="387.0" height="22" rx="4" fill="#b3b3b3"/>
+<text x="645.0" y="335.0" fill="#191919" text-anchor="start" font-size="13" font-weight="400">$0.36</text>
+</svg>
