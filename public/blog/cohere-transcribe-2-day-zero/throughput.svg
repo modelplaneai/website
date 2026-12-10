@@ -1,48 +1,42 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 560" font-family="Inter, system-ui, sans-serif" font-size="13">
-<rect width="760" height="560" fill="#ffffff"/>
-<text x="70.0" y="26.0" fill="#191919" text-anchor="start" font-size="15" font-weight="600">One L40S transcribes up to 983 audio hours an hour</text>
-<text x="70.0" y="46.0" fill="#666666" text-anchor="start" font-size="13" font-weight="400">Cohere Transcribe 2 on vLLM, 28 FLEURS clips in 14 languages, requests sent from inside the cluster</text>
-<text x="70.0" y="80.0" fill="#191919" text-anchor="start" font-size="13" font-weight="600">Audio hours transcribed per hour</text>
-<line x1="70" x2="710.0" y1="290.0" y2="290.0" stroke="#e6e6e6"/>
-<text x="62.0" y="294.0" fill="#666666" text-anchor="end" font-size="13" font-weight="400">0</text>
-<line x1="70" x2="710.0" y1="223.3" y2="223.3" stroke="#e6e6e6"/>
-<text x="62.0" y="227.3" fill="#666666" text-anchor="end" font-size="13" font-weight="400">500</text>
-<line x1="70" x2="710.0" y1="156.7" y2="156.7" stroke="#e6e6e6"/>
-<text x="62.0" y="160.7" fill="#666666" text-anchor="end" font-size="13" font-weight="400">1,000</text>
-<line x1="70" x2="710.0" y1="90.0" y2="90.0" stroke="#e6e6e6"/>
-<text x="62.0" y="94.0" fill="#666666" text-anchor="end" font-size="13" font-weight="400">1,500</text>
-<polyline points="110.0,278.5 327.5,255.5 472.5,205.0 545.0,173.8 617.5,158.9 690.0,159.2" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round"/>
-<circle cx="110.0" cy="278.5" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
-<circle cx="327.5" cy="255.5" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
-<circle cx="472.5" cy="205.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
-<circle cx="545.0" cy="173.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
-<circle cx="617.5" cy="158.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
-<circle cx="690.0" cy="159.2" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
-<text x="617.5" y="146.9" fill="#191919" text-anchor="middle" font-size="13" font-weight="600">983</text>
-<text x="70.0" y="340.0" fill="#191919" text-anchor="start" font-size="13" font-weight="600">p95 latency per request, seconds</text>
-<line x1="70" x2="710.0" y1="490.0" y2="490.0" stroke="#e6e6e6"/>
-<text x="62.0" y="494.0" fill="#666666" text-anchor="end" font-size="13" font-weight="400">0.0</text>
-<line x1="70" x2="710.0" y1="455.0" y2="455.0" stroke="#e6e6e6"/>
-<text x="62.0" y="459.0" fill="#666666" text-anchor="end" font-size="13" font-weight="400">2.5</text>
-<line x1="70" x2="710.0" y1="420.0" y2="420.0" stroke="#e6e6e6"/>
-<text x="62.0" y="424.0" fill="#666666" text-anchor="end" font-size="13" font-weight="400">5.0</text>
-<line x1="70" x2="710.0" y1="385.0" y2="385.0" stroke="#e6e6e6"/>
-<text x="62.0" y="389.0" fill="#666666" text-anchor="end" font-size="13" font-weight="400">7.5</text>
-<line x1="70" x2="710.0" y1="350.0" y2="350.0" stroke="#e6e6e6"/>
-<text x="62.0" y="354.0" fill="#666666" text-anchor="end" font-size="13" font-weight="400">10</text>
-<polyline points="110.0,485.8 327.5,476.3 472.5,467.2 545.0,456.3 617.5,429.0 690.0,367.5" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round"/>
-<circle cx="110.0" cy="485.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
-<circle cx="327.5" cy="476.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
-<circle cx="472.5" cy="467.2" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
-<circle cx="545.0" cy="456.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
-<circle cx="617.5" cy="429.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
-<circle cx="690.0" cy="367.5" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
-<text x="690.0" y="355.5" fill="#191919" text-anchor="middle" font-size="13" font-weight="600">8.7</text>
-<text x="110.0" y="516.0" fill="#666666" text-anchor="middle" font-size="13" font-weight="400">1</text>
-<text x="327.5" y="516.0" fill="#666666" text-anchor="middle" font-size="13" font-weight="400">8</text>
-<text x="472.5" y="516.0" fill="#666666" text-anchor="middle" font-size="13" font-weight="400">32</text>
-<text x="545.0" y="516.0" fill="#666666" text-anchor="middle" font-size="13" font-weight="400">64</text>
-<text x="617.5" y="516.0" fill="#666666" text-anchor="middle" font-size="13" font-weight="400">128</text>
-<text x="690.0" y="516.0" fill="#666666" text-anchor="middle" font-size="13" font-weight="400">256</text>
-<text x="400.0" y="544.0" fill="#666666" text-anchor="middle" font-size="13" font-weight="400">Requests in flight (log scale)</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 520" font-family="Inter, -apple-system, 'Segoe UI', sans-serif">
+<rect width="820" height="520" fill="#00263C"/>
+<text x="32.0" y="44.0" fill="#FFFFFF" text-anchor="start" font-size="20" font-weight="600" font-family="Outfit, Inter, -apple-system, 'Segoe UI', sans-serif" >One L40S transcribes up to 983 hours of audio an hour</text>
+<text x="32.0" y="68.0" fill="#8B8AAE" text-anchor="start" font-size="13" font-weight="400" font-family="Inter, -apple-system, 'Segoe UI', sans-serif" >Cohere Transcribe 2 on vLLM. Each point holds a number of requests in flight for 90 s. No errors.</text>
+<defs><linearGradient id="fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#AD7BFC" stop-opacity="0.30"/><stop offset="1" stop-color="#AD7BFC" stop-opacity="0"/></linearGradient></defs>
+<line x1="92" x2="770" y1="440.0" y2="440.0" stroke="#21465E"/>
+<text x="80.0" y="444.0" fill="#8B8AAE" text-anchor="end" font-size="12" font-weight="400" font-family="'DM Mono', ui-monospace, Menlo, monospace" >0</text>
+<line x1="92" x2="770" y1="376.0" y2="376.0" stroke="#21465E"/>
+<text x="80.0" y="380.0" fill="#8B8AAE" text-anchor="end" font-size="12" font-weight="400" font-family="'DM Mono', ui-monospace, Menlo, monospace" >250</text>
+<line x1="92" x2="770" y1="312.0" y2="312.0" stroke="#21465E"/>
+<text x="80.0" y="316.0" fill="#8B8AAE" text-anchor="end" font-size="12" font-weight="400" font-family="'DM Mono', ui-monospace, Menlo, monospace" >500</text>
+<line x1="92" x2="770" y1="248.0" y2="248.0" stroke="#21465E"/>
+<text x="80.0" y="252.0" fill="#8B8AAE" text-anchor="end" font-size="12" font-weight="400" font-family="'DM Mono', ui-monospace, Menlo, monospace" >750</text>
+<line x1="92" x2="770" y1="184.0" y2="184.0" stroke="#21465E"/>
+<text x="80.0" y="188.0" fill="#8B8AAE" text-anchor="end" font-size="12" font-weight="400" font-family="'DM Mono', ui-monospace, Menlo, monospace" >1,000</text>
+<line x1="92" x2="770" y1="120.0" y2="120.0" stroke="#21465E"/>
+<text x="80.0" y="124.0" fill="#8B8AAE" text-anchor="end" font-size="12" font-weight="400" font-family="'DM Mono', ui-monospace, Menlo, monospace" >1,250</text>
+<text x="92.0" y="462.0" fill="#8B8AAE" text-anchor="middle" font-size="12" font-weight="400" font-family="'DM Mono', ui-monospace, Menlo, monospace" >0 s</text>
+<text x="261.5" y="462.0" fill="#8B8AAE" text-anchor="middle" font-size="12" font-weight="400" font-family="'DM Mono', ui-monospace, Menlo, monospace" >2.5 s</text>
+<text x="431.0" y="462.0" fill="#8B8AAE" text-anchor="middle" font-size="12" font-weight="400" font-family="'DM Mono', ui-monospace, Menlo, monospace" >5 s</text>
+<text x="600.5" y="462.0" fill="#8B8AAE" text-anchor="middle" font-size="12" font-weight="400" font-family="'DM Mono', ui-monospace, Menlo, monospace" >7.5 s</text>
+<text x="770.0" y="462.0" fill="#8B8AAE" text-anchor="middle" font-size="12" font-weight="400" font-family="'DM Mono', ui-monospace, Menlo, monospace" >10 s</text>
+<line x1="92" x2="770" y1="440" y2="440" stroke="#2C5067" stroke-width="1.5"/>
+<text x="431.0" y="490.0" fill="#B0AFCC" text-anchor="middle" font-size="13" font-weight="400" font-family="Inter, -apple-system, 'Segoe UI', sans-serif" >p95 latency per request</text>
+<text x="32.0" y="98.0" fill="#B0AFCC" text-anchor="start" font-size="13" font-weight="400" font-family="Inter, -apple-system, 'Segoe UI', sans-serif" >Audio hours transcribed per hour</text>
+<path d="M112.5,418.0 L158.5,373.8 L202.5,276.7 L255.3,216.8 L387.3,188.4 L685.2,188.8 L685.2,440 L112.5,440 Z" fill="url(#fill)"/>
+<path d="M112.5,418.0 L158.5,373.8 L202.5,276.7 L255.3,216.8 L387.3,188.4 L685.2,188.8" fill="none" stroke="#AD7BFC" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="112.5" cy="418.0" r="5" fill="#00263C" stroke="#AD7BFC" stroke-width="2.5"/>
+<text x="126.5" y="422.0" fill="#B0AFCC" text-anchor="start" font-size="12" font-weight="400" font-family="Inter, -apple-system, 'Segoe UI', sans-serif" >1 at a time: 86</text>
+<circle cx="158.5" cy="373.8" r="5" fill="#00263C" stroke="#AD7BFC" stroke-width="2.5"/>
+<text x="170.5" y="393.8" fill="#B0AFCC" text-anchor="start" font-size="12" font-weight="400" font-family="Inter, -apple-system, 'Segoe UI', sans-serif" >8 in flight</text>
+<circle cx="202.5" cy="276.7" r="5" fill="#00263C" stroke="#AD7BFC" stroke-width="2.5"/>
+<text x="214.5" y="296.7" fill="#B0AFCC" text-anchor="start" font-size="12" font-weight="400" font-family="Inter, -apple-system, 'Segoe UI', sans-serif" >32 in flight</text>
+<circle cx="255.3" cy="216.8" r="5" fill="#00263C" stroke="#AD7BFC" stroke-width="2.5"/>
+<text x="267.3" y="236.8" fill="#B0AFCC" text-anchor="start" font-size="12" font-weight="400" font-family="Inter, -apple-system, 'Segoe UI', sans-serif" >64 in flight</text>
+<circle cx="387.3" cy="188.4" r="7" fill="#AD7BFC" stroke="#AD7BFC" stroke-width="2.5"/>
+<text x="387.3" y="152.4" fill="#FFFFFF" text-anchor="middle" font-size="17" font-weight="600" font-family="Outfit, Inter, -apple-system, 'Segoe UI', sans-serif" >983</text>
+<text x="387.3" y="170.4" fill="#B0AFCC" text-anchor="middle" font-size="12" font-weight="400" font-family="Inter, -apple-system, 'Segoe UI', sans-serif" >128 in flight</text>
+<circle cx="685.2" cy="188.8" r="5" fill="#00263C" stroke="#AD7BFC" stroke-width="2.5"/>
+<text x="685.2" y="216.8" fill="#B0AFCC" text-anchor="end" font-size="12" font-weight="400" font-family="Inter, -apple-system, 'Segoe UI', sans-serif" >256 in flight</text>
+<text x="685.2" y="232.8" fill="#8B8AAE" text-anchor="end" font-size="12" font-weight="400" font-family="Inter, -apple-system, 'Segoe UI', sans-serif" >only adds queueing</text>
 </svg>
