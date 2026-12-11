@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 508" font-family="Inter, -apple-system, 'Segoe UI', sans-serif">
+<rect width="820" height="508" fill="#00263C"/>
+<text x="32.0" y="44.0" fill="#FFFFFF" text-anchor="start" font-size="20" font-weight="600" font-family="Outfit, Inter, -apple-system, 'Segoe UI', sans-serif" >$0.0019 per audio hour on a busy L40S, 95x below the cheapest API</text>
+<text x="32.0" y="68.0" fill="#8B8AAE" text-anchor="start" font-size="13" font-weight="400" font-family="Inter, -apple-system, 'Segoe UI', sans-serif" >Dollars per hour of audio, log scale. L40S: g6e.xlarge on-demand at $1.861/h. Hosted prices as of 2026-12-10.</text>
+<line x1="300.0" x2="300.0" y1="118" y2="458" stroke="#21465E"/>
+<text x="300.0" y="480.0" fill="#8B8AAE" text-anchor="middle" font-size="12" font-weight="400" font-family="'DM Mono', ui-monospace, Menlo, monospace" >$0.001</text>
+<line x1="446.7" x2="446.7" y1="118" y2="458" stroke="#21465E"/>
+<text x="446.7" y="480.0" fill="#8B8AAE" text-anchor="middle" font-size="12" font-weight="400" font-family="'DM Mono', ui-monospace, Menlo, monospace" >$0.01</text>
+<line x1="593.3" x2="593.3" y1="118" y2="458" stroke="#21465E"/>
+<text x="593.3" y="480.0" fill="#8B8AAE" text-anchor="middle" font-size="12" font-weight="400" font-family="'DM Mono', ui-monospace, Menlo, monospace" >$0.10</text>
+<line x1="740.0" x2="740.0" y1="118" y2="458" stroke="#21465E"/>
+<text x="740.0" y="480.0" fill="#8B8AAE" text-anchor="middle" font-size="12" font-weight="400" font-family="'DM Mono', ui-monospace, Menlo, monospace" >$1</text>
+<text x="32.0" y="140.0" fill="#AD7BFC" text-anchor="start" font-size="11" font-weight="600" font-family="Inter, -apple-system, 'Segoe UI', sans-serif" letter-spacing="1.2">SELF-HOSTED WITH MODELPLANE</text>
+<text x="32.0" y="174.0" fill="#FFFFFF" text-anchor="start" font-size="13" font-weight="600" font-family="Inter, -apple-system, 'Segoe UI', sans-serif" >L40S, 128 requests in flight</text>
+<line x1="300" x2="740" y1="169" y2="169" stroke="#21465E" stroke-opacity="0.6"/>
+<circle cx="341.0" cy="169" r="7" fill="#AD7BFC" stroke="#00263C" stroke-width="2"/>
+<text x="355.0" y="173.0" fill="#FFFFFF" text-anchor="start" font-size="12" font-weight="600" font-family="'DM Mono', ui-monospace, Menlo, monospace" >$0.0019</text>
+<text x="32.0" y="208.0" fill="#FFFFFF" text-anchor="start" font-size="13" font-weight="600" font-family="Inter, -apple-system, 'Segoe UI', sans-serif" >L40S, one request at a time</text>
+<line x1="300" x2="740" y1="203" y2="203" stroke="#21465E" stroke-opacity="0.6"/>
+<circle cx="496.2" cy="203" r="7" fill="#AD7BFC" stroke="#00263C" stroke-width="2"/>
+<text x="510.2" y="207.0" fill="#FFFFFF" text-anchor="start" font-size="12" font-weight="600" font-family="'DM Mono', ui-monospace, Menlo, monospace" >$0.022</text>
+<text x="32.0" y="242.0" fill="#8B8AAE" text-anchor="start" font-size="11" font-weight="600" font-family="Inter, -apple-system, 'Segoe UI', sans-serif" letter-spacing="1.2">HOSTED APIS, LIST PRICE</text>
+<text x="32.0" y="276.0" fill="#B0AFCC" text-anchor="start" font-size="13" font-weight="400" font-family="Inter, -apple-system, 'Segoe UI', sans-serif" >OpenAI gpt-4o-mini-transcribe</text>
+<line x1="300" x2="740" y1="271" y2="271" stroke="#21465E" stroke-opacity="0.6"/>
+<circle cx="630.8" cy="271" r="5.5" fill="#8B8AAE" stroke="#00263C" stroke-width="2"/>
+<text x="644.8" y="275.0" fill="#B0AFCC" text-anchor="start" font-size="12" font-weight="400" font-family="'DM Mono', ui-monospace, Menlo, monospace" >$0.18</text>
+<text x="32.0" y="310.0" fill="#B0AFCC" text-anchor="start" font-size="13" font-weight="400" font-family="Inter, -apple-system, 'Segoe UI', sans-serif" >Deepgram Nova-3, English</text>
+<line x1="300" x2="740" y1="305" y2="305" stroke="#21465E" stroke-opacity="0.6"/>
+<circle cx="653.7" cy="305" r="5.5" fill="#8B8AAE" stroke="#00263C" stroke-width="2"/>
+<text x="667.7" y="309.0" fill="#B0AFCC" text-anchor="start" font-size="12" font-weight="400" font-family="'DM Mono', ui-monospace, Menlo, monospace" >$0.26</text>
+<text x="32.0" y="344.0" fill="#B0AFCC" text-anchor="start" font-size="13" font-weight="400" font-family="Inter, -apple-system, 'Segoe UI', sans-serif" >OpenAI gpt-transcribe</text>
+<line x1="300" x2="740" y1="339" y2="339" stroke="#21465E" stroke-opacity="0.6"/>
+<circle cx="656.6" cy="339" r="5.5" fill="#8B8AAE" stroke="#00263C" stroke-width="2"/>
+<text x="670.6" y="343.0" fill="#B0AFCC" text-anchor="start" font-size="12" font-weight="400" font-family="'DM Mono', ui-monospace, Menlo, monospace" >$0.27</text>
+<text x="32.0" y="378.0" fill="#B0AFCC" text-anchor="start" font-size="13" font-weight="400" font-family="Inter, -apple-system, 'Segoe UI', sans-serif" >Deepgram Nova-3, multilingual</text>
+<line x1="300" x2="740" y1="373" y2="373" stroke="#21465E" stroke-opacity="0.6"/>
+<circle cx="665.8" cy="373" r="5.5" fill="#8B8AAE" stroke="#00263C" stroke-width="2"/>
+<text x="679.8" y="377.0" fill="#B0AFCC" text-anchor="start" font-size="12" font-weight="400" font-family="'DM Mono', ui-monospace, Menlo, monospace" >$0.31</text>
+<text x="32.0" y="412.0" fill="#B0AFCC" text-anchor="start" font-size="13" font-weight="400" font-family="Inter, -apple-system, 'Segoe UI', sans-serif" >Amazon Transcribe, batch</text>
+<line x1="300" x2="740" y1="407" y2="407" stroke="#21465E" stroke-opacity="0.6"/>
+<circle cx="674.9" cy="407" r="5.5" fill="#8B8AAE" stroke="#00263C" stroke-width="2"/>
+<text x="688.9" y="411.0" fill="#B0AFCC" text-anchor="start" font-size="12" font-weight="400" font-family="'DM Mono', ui-monospace, Menlo, monospace" >$0.36</text>
+<text x="32.0" y="446.0" fill="#B0AFCC" text-anchor="start" font-size="13" font-weight="400" font-family="Inter, -apple-system, 'Segoe UI', sans-serif" >OpenAI Whisper</text>
+<line x1="300" x2="740" y1="441" y2="441" stroke="#21465E" stroke-opacity="0.6"/>
+<circle cx="674.9" cy="441" r="5.5" fill="#8B8AAE" stroke="#00263C" stroke-width="2"/>
+<text x="688.9" y="445.0" fill="#B0AFCC" text-anchor="start" font-size="12" font-weight="400" font-family="'DM Mono', ui-monospace, Menlo, monospace" >$0.36</text>
+<path d="M411.0,169 H708.8 V271 H690.8" fill="none" stroke="#AD7BFC" stroke-opacity="0.65" stroke-width="1.5" stroke-dasharray="3 4"/>
+<text x="718.8" y="228.0" fill="#AD7BFC" text-anchor="start" font-size="24" font-weight="700" font-family="Outfit, Inter, -apple-system, 'Segoe UI', sans-serif" >95x</text>
+</svg>

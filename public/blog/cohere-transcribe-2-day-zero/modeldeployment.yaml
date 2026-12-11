@@ -1,0 +1,106 @@
+apiVersion: modelplane.ai/v1alpha1
+kind: ModelDeployment
+metadata:
+  name: cohere-transcribe-2
+  namespace: ml-team
+spec:
+  replicas: 1
+  template:
+    spec:
+      serving:
+        router: EndpointPicker
+        endpointPicker:
+          template:
+            spec:
+              containers:
+              - name: epp
+                image: ghcr.io/llm-d/llm-d-router-endpoint-picker:v1.1.0
+                args:
+                - --pool-name=$(MODELPLANE_POOL_NAME)
+                - --pool-namespace=$(MODELPLANE_POOL_NAMESPACE)
+                - --pool-group=inference.networking.k8s.io
+                - --config-file=$(MODELPLANE_PICKER_CONFIG)
+                - --grpc-port=$(MODELPLANE_GRPC_PORT)
+                - --grpc-health-port=$(MODELPLANE_GRPC_HEALTH_PORT)
+                - --metrics-port=$(MODELPLANE_METRICS_PORT)
+                - --metrics-endpoint-auth=false
+          config:
+            apiVersion: llm-d.ai/v1
+            kind: EndpointPickerConfig
+            plugins:
+            - type: approx-prefix-cache-producer
+              parameters:
+                autoTune: false
+                blockSizeTokens: 64
+                maxPrefixTokensToMatch: 131072
+                lruCapacityPerServer: 31250
+            - type: prefix-cache-scorer
+            - type: queue-scorer
+            - type: max-score-picker
+            schedulingProfiles:
+            - name: default
+              plugins:
+              - pluginRef: max-score-picker
+              - pluginRef: prefix-cache-scorer
+                weight: 2
+              - pluginRef: queue-scorer
+                weight: 1
+      engines:
+      - name: vllm
+        copies: 1
+        members:
+        - role: Standalone
+          nodeSelector:
+            devices:
+            - name: gpu
+              count: 1
+              selectors:
+              - cel: device.driver == "gpu.nvidia.com" && device.attributes["gpu.nvidia.com"].architecture == "Ada Lovelace"
+          template:
+            spec:
+              containers:
+              - name: engine
+                image: vllm/vllm-openai:cohere-asr-v2
+                command:
+                - vllm
+                - serve
+                - CohereLabs/cohere-transcribe-2.0-vllm
+                args:
+                - --served-model-name=$(MODELPLANE_SERVED_MODEL_NAME)
+                - --trust-remote-code
+                - --port=8000
+                - --max-num-seqs=1024
+                - --max-num-batched-tokens=16384
+                - --gpu-memory-utilization=0.9
+                - --kernel-config={"ir_op_priority":{"rms_norm":["vllm_c","native"],"fused_add_rms_norm":["vllm_c","native"]}}
+                - --compilation-config={"custom_ops":["none","+rotary_embedding","+silu_and_mul"],"max_cudagraph_capture_size":1024,"decode_cudagraph_capture_request_sizes":[1,2,4,8,16,24,32,48,64,96,128,192,256,384,512,768,1024]}
+                env:
+                - name: VLLM_NO_USAGE_STATS
+                  value: '1'
+                - name: VLLM_USE_V2_MODEL_RUNNER
+                  value: '1'
+                - name: VLLM_MAX_AUDIO_PREPROCESS_WORKERS
+                  value: '3'
+                - name: VLLM_MAX_AUDIO_DECODE_DURATION_S
+                  value: '4000'
+                - name: VLLM_MAX_AUDIO_CLIP_FILESIZE_MB
+                  value: '700'
+                - name: VLLM_MAX_AUDIO_DECODE_BYTES
+                  value: '536870912'
+---
+apiVersion: modelplane.ai/v1alpha1
+kind: ModelService
+metadata:
+  name: cohere-transcribe-2
+  namespace: ml-team
+spec:
+  endpoints:
+  - name: cohere-transcribe-2
+    priority: 0
+    weight: 1
+    selector:
+      matchLabels:
+        modelplane.ai/deployment: cohere-transcribe-2
+  timeouts:
+    idle: 120s
+    request: 600s

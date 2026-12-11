@@ -1,0 +1,243 @@
+---
+title: "Cohere Transcribe 2 on Modelplane: from phone call to claim on open weights"
+description: "We served Cohere's new Apache 2.0 speech model on one L40S the week Cohere released it, with the same error rate as Cohere's reference outputs. Then it turned a recorded insurance call into a structured claim, for about $0.002 of GPU time per audio hour."
+date: "2026-12-10"
+authors:
+  - name: "Dennis Ramdass"
+    title: "Principal AI Engineer, Upbound"
+    url: "https://github.com/dennis-upbound"
+    avatar: "/authors/dennis.jpg"
+    github: "https://github.com/dennis-upbound"
+    bio: "Dennis is a Principal AI Engineer at Upbound and a core maintainer of Modelplane. He's spent the last two decades on cloud infrastructure and, more recently, AI agents, and is now bringing that work to AI inference with Modelplane."
+tags: ["inference", "models", "speech"]
+draft: false
+pinned: true
+---
+
+Cohere released [Transcribe 2](https://huggingface.co/CohereLabs/cohere-transcribe-2.0)
+this week under Apache 2.0: a 2B speech recognition model and a 450M Nano. We
+served the 2B model on one NVIDIA L40S and checked its output against Cohere's
+own reference transcripts. Then we made it the first stage of a claims intake
+pipeline on models we host. [Modelplane](https://github.com/modelplaneai/modelplane)
+is an open source control plane that places models on Kubernetes clusters and
+serves them all behind one OpenAI-compatible gateway, addressed by model name.
+
+## Deploying it with Modelplane
+
+Cohere publishes the weights in vLLM's layout as
+[`cohere-transcribe-2.0-vllm`](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-vllm),
+with a matching image, `vllm/vllm-openai:cohere-asr-v2`. Stable transformers
+doesn't support it yet. The engine runs from that image alone, and the
+deployment below uses Cohere's recommended flags, trimmed for space:
+
+```yaml
+apiVersion: modelplane.ai/v1alpha1
+kind: ModelDeployment
+metadata:
+  name: cohere-transcribe-2
+  namespace: ml-team
+spec:
+  replicas: 1
+  template:
+    spec:
+      engines:
+      - name: vllm
+        members:
+        - role: Standalone
+          nodeSelector:
+            devices:
+            - name: gpu
+              count: 1
+              selectors:
+              - cel: device.driver == "gpu.nvidia.com" && device.attributes["gpu.nvidia.com"].architecture == "Ada Lovelace"
+          template:
+            spec:
+              containers:
+              - name: engine
+                image: vllm/vllm-openai:cohere-asr-v2
+                command: ["vllm", "serve", "CohereLabs/cohere-transcribe-2.0-vllm"]
+                args:
+                - --served-model-name=$(MODELPLANE_SERVED_MODEL_NAME)
+                - --trust-remote-code
+                - --max-num-seqs=1024
+                - --max-num-batched-tokens=16384
+                - --gpu-memory-utilization=0.9
+                # Cohere's --kernel-config and --compilation-config omitted for brevity
+                env:
+                - {name: VLLM_USE_V2_MODEL_RUNNER, value: "1"}
+                - {name: VLLM_MAX_AUDIO_PREPROCESS_WORKERS, value: "3"}
+```
+
+The 2B checkpoint is about 4 GB, so a 48 GB L40S leaves most of its memory for
+batching. The engine serves OpenAI's `/v1/audio/transcriptions` API, so
+existing Whisper API clients work unchanged once they point at the Modelplane
+gateway and the endpoint picker in the next section is in place:
+
+```bash
+curl -s $GATEWAY/v1/audio/transcriptions -H "Authorization: Bearer $API_KEY" \
+  -F model=ml-team/cohere-transcribe-2 -F language=en -F file=@call.wav
+```
+
+## Routing audio through the endpoint picker
+
+Modelplane fronts every engine with an [llm-d](https://github.com/llm-d/llm-d-router)
+endpoint picker, which parses each request to choose a replica. Modelplane's
+default picker, llm-d-router v0.9.0, has no parser for
+`/v1/audio/transcriptions`, so it rejects the request before it reaches the
+engine ([modelplane#692](https://github.com/modelplaneai/modelplane/issues/692)).
+[v1.1.0](https://github.com/llm-d/llm-d-router/releases/tag/v1.1.0) parses the
+multipart audio APIs.
+
+A deployment doesn't have to wait for Modelplane to change its default. With
+`router: EndpointPicker`, it brings its own picker, and Modelplane still
+composes the InferencePool, Service and RBAC around it. This deployment runs
+v1.1.0:
+
+```yaml
+spec:
+  template:
+    spec:
+      serving:
+        router: EndpointPicker
+        endpointPicker:
+          template:
+            spec:
+              containers:
+              - name: epp
+                image: ghcr.io/llm-d/llm-d-router-endpoint-picker:v1.1.0
+                args:
+                - --pool-name=$(MODELPLANE_POOL_NAME)
+                - --config-file=$(MODELPLANE_PICKER_CONFIG)
+                # pool namespace, ports and metrics flags omitted for brevity
+          config: { ... }  # the same scorers as Modelplane's default picker
+```
+
+[modelplane#728](https://github.com/modelplaneai/modelplane/pull/728), open as we
+publish, makes v1.1.0 the default. Until a release includes it, use the override
+above. The PR also adds a speech-to-text example
+([modelplane#285](https://github.com/modelplaneai/modelplane/issues/285)).
+Under concurrent load, some uploads still fail through v1.1.0: 2 of 84 requests,
+sent 28 at a time, came back as `multipart: NextPart: bufio: buffer full` or as
+vLLM's `Invalid multipart data`. Retrying the request succeeds, and `live.py`
+below retries.
+
+![A client sends audio and then the transcript to one gateway URL. The gateway routes each to its model through that model's endpoint picker, and the Modelplane control plane places each deployment on a cluster.](/blog/cohere-transcribe-2-day-zero/architecture.svg)
+
+## Checking it's right
+
+A server that returns text isn't proof that it serves the model correctly.
+Cohere's repo includes 28 [FLEURS](https://huggingface.co/datasets/google/fleurs)
+clips, two in each of 14 languages, with the human transcript and Cohere's own
+reference output for each. We sent all 28 through the Modelplane gateway and
+compared.
+
+| Check | Result |
+| --- | --- |
+| Error rate against human transcripts, ours, over 7 runs | 11.46% to 11.73% |
+| Error rate against human transcripts, Cohere's reference output | 11.55% |
+| Clips matching Cohere's reference output, ignoring case and punctuation | 26 to 28 of 28 |
+| Median latency per clip, one at a time, from a laptop | 1.6 s |
+
+We score word error rate, and character error rate for the CJK clips. One Japanese clip differs from Cohere's output by a
+comma. On an English clip, Cohere's own transformers and NeMo runs disagree with each other too. The
+worst clip, at 92%, repeats a sentence in Cohere's reference output too, so
+it's the model and not the serving.
+
+## From phone call to claim
+
+Insurers record first-notice-of-loss calls, and someone has to type each one
+into a claim. We scripted a 63-second call about a tree through a roof and
+voiced it with text-to-speech. Then we played it back as if it were live. At
+each pause, the client sends the last utterance to Transcribe 2 through the
+gateway, and the line appears 0.5 to 1.7 seconds after it's spoken, measured
+from a laptop. When the call ends, Xiaomi's MIT-licensed MiMo-V2.6-Flash, on the
+same gateway, fills a claim record from the transcript in about 9 seconds.
+
+<Video src="/blog/cohere-transcribe-2-day-zero/transcribe-demo.mp4" poster="/blog/cohere-transcribe-2-day-zero/demo-poster.png" caption="The call, transcribed as it plays, then the claim from MiMo. Both models answer through the Modelplane gateway." />
+
+```json title="fnol-call.live.json, claim (trimmed)"
+{
+  "policy_number": "H04471928",
+  "claimant_name": "Daniel Okafa",
+  "loss_date_time": "11:30 PM the previous night (exact calendar date not stated)",
+  "loss_address": "418 Willow Creek Drive, Madison, Wisconsin",
+  "cause_of_loss": "Storm damage - tree fell through roof of back bedroom during storm",
+  "injuries": false,
+  "estimated_contents_total_usd": 2000,
+  "follow_up_flags": [
+    "Missing exact calendar date of loss",
+    "No contractor/roofer estimate yet - pending Friday inspection",
+    "Personal property values not itemized - only aggregate ~$2,000 provided",
+    "Active water intrusion - ongoing damage risk, urgency for mitigation/repair",
+    "Possible additional living expense (hotel) claim - confirm if family vacates home"
+  ]
+}
+```
+
+The transcript got the policy number and the surname wrong. The caller spelled the policy number
+"H O 4 4 7 1 9 2 8", and Transcribe 2 heard the letter O as a zero. It also
+wrote "Okafa" for "Okafor". A production intake would check both against the
+policy record.
+
+Both models run on GPUs in our own clusters, so the audio, transcript and claim
+never go to a third-party API. The call is clean text-to-speech. We didn't test
+phone-line audio, which is noisier and narrower.
+
+## Cost per audio hour
+
+To find what one GPU can do, we ran a Job in the cluster that keeps a fixed
+number of requests in flight against the engine for 90 seconds, drawing at
+random from the same 28 clips. Each request appends up to 200 ms of silence to
+its clip, so the engine can't reuse work cached from an earlier request. It
+sends requests straight to the vLLM pod. The numbers measure the GPU and not the
+gateway. Throughput is audio seconds transcribed per
+wall-clock second, which is also audio hours per hour.
+
+![Audio hours transcribed per hour on one L40S and p95 latency per request, at 1 to 256 requests in flight](/blog/cohere-transcribe-2-day-zero/throughput.svg)
+
+One request at a time, the L40S transcribes 86 audio hours an hour, with a
+median of 0.18 seconds per clip. Throughput levels off at 978 audio hours an
+hour from 128 requests in flight, where p95 latency is 4.3 seconds. Doubling to
+256 adds only queueing. At 64 in flight it still does 864 audio hours an hour
+with a p95 of 2.4 seconds. No request failed at any level, since these skip the
+gateway and picker.
+
+A g6e.xlarge, which has one L40S, costs $1.861 an hour on demand in us-east-1
+(AWS list price, December 2026). Kept busy at 128 in flight, that's $0.0019 of
+GPU time per audio hour. That leaves out the rest of the cluster, the gateway
+and the people who run them.
+
+![Dollars per audio hour: one L40S at 128 requests in flight and one request at a time, against hosted speech-to-text list prices](/blog/cohere-transcribe-2-day-zero/cost.svg)
+
+The hosted prices are list prices per audio minute, times 60. The models differ
+in accuracy and features, and we didn't measure theirs, so read this as cost and
+not as a quality comparison. The GPU costs the same whether it's busy or idle,
+and it undercuts the cheapest list price, $0.18 per audio hour, from about 10
+audio hours each hour, around 1% of its capacity.
+
+The FLEURS clips run 10 to 26 seconds. We didn't test longer recordings.
+
+## Try it
+
+The scripts behind every number here run against any OpenAI-compatible
+endpoint. Set `GATEWAY` and `API_KEY` and point them at your own deployment.
+The sweep runs inside the cluster instead, with `BASE` set to the
+engine's own address, so it measures the GPU alone.
+
+- [parity.py](/blog/cohere-transcribe-2-day-zero/parity.py), with the
+  [results](/blog/cohere-transcribe-2-day-zero/parity-results.json) of one run, checks a deployment
+  against the reference transcripts in the model's
+  [tests folder](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-vllm/tree/main/tests).
+- [modeldeployment.yaml](/blog/cohere-transcribe-2-day-zero/modeldeployment.yaml)
+  is the whole deployment, with Cohere's flags and the v1.1.0 picker.
+- [live.py](/blog/cohere-transcribe-2-day-zero/live.py) transcribes a recording
+  as if it were live and turns it into a claim with any chat model on the same
+  gateway, using [call_to_claim.py](/blog/cohere-transcribe-2-day-zero/call_to_claim.py).
+  The call's [script](/blog/cohere-transcribe-2-day-zero/call-script.txt) and
+  the [recorded run](/blog/cohere-transcribe-2-day-zero/fnol-call.live.json) are
+  there too.
+- [sweep.py](/blog/cohere-transcribe-2-day-zero/sweep.py) runs the throughput
+  sweep. Its [results](/blog/cohere-transcribe-2-day-zero/sweep-results.jsonl)
+  and [blogcharts.py](/blog/cohere-transcribe-2-day-zero/blogcharts.py) rebuild
+  both charts.
+

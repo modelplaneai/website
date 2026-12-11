@@ -1,0 +1,59 @@
+{
+  "lines": [
+    "Thank you for calling Prairie Mutual Claims. This is Samantha.",
+    "Can I get your policy number, please? Yes, it's H04471928.",
+    "My name is Daniel Okafa. Thanks Daniel.",
+    "What happened? Last night around 11 30, a tree came down in the storm and went through the roof over our back bedroom.",
+    "There's water coming in and the ceiling drywall collapsed.",
+    "I'm sorry to hear that. Is everyone safe?",
+    "Yes, nobody was hurt. We moved the kids to the living room.",
+    "I put a tarp over the hole this morning. Good. What's the address of the property?",
+    "418 Willow Creek Drive, Madison, Wisconsin.",
+    "Any damage to personal property? A laptop.",
+    "A mattress and a dresser got soaked. Maybe $2,000 of stuff.",
+    "I took photos of everything. Do you have a contractor estimate yet? Not yet.",
+    "A roofer is coming Friday morning. Okay.",
+    "I'm opening the claim now, and an adjuster will call you within one business day.",
+    "Keep your receipts for the tarp and any hotel costs.",
+    "Will do. Thanks."
+  ],
+  "claim": {
+    "policy_number": "H04471928",
+    "claimant_name": "Daniel Okafa",
+    "loss_date_time": "11:30 PM the previous night (exact calendar date not stated)",
+    "loss_address": "418 Willow Creek Drive, Madison, Wisconsin",
+    "cause_of_loss": "Storm damage - tree fell through roof of back bedroom during storm",
+    "damage_summary": "Tree penetrated roof over back bedroom; active water intrusion; ceiling drywall collapsed; water damage to bedroom contents",
+    "injuries": false,
+    "mitigation_taken": "Tarp placed over hole in roof the following morning; children relocated from back bedroom to living room; photos taken of all damage",
+    "personal_property": [
+      {
+        "item": "Laptop",
+        "estimated_value_usd": null
+      },
+      {
+        "item": "Mattress",
+        "estimated_value_usd": null
+      },
+      {
+        "item": "Dresser",
+        "estimated_value_usd": null
+      }
+    ],
+    "estimated_contents_total_usd": 2000,
+    "next_steps": [
+      "Adjuster to contact claimant within one business day",
+      "Roofer scheduled to inspect Friday morning - obtain contractor estimate",
+      "Claimant to retain receipts for tarp and any hotel/alternate-lodging costs",
+      "Claimant to preserve photos of damage for adjuster review"
+    ],
+    "follow_up_flags": [
+      "Missing exact calendar date of loss",
+      "No contractor/roofer estimate yet - pending Friday inspection",
+      "Personal property values not itemized - only aggregate ~$2,000 provided",
+      "Active water intrusion - ongoing damage risk, urgency for mitigation/repair",
+      "Possible additional living expense (hotel) claim - confirm if family vacates home",
+      "No third-party property damage or liability noted - confirm no neighbor/fence damage from fallen tree"
+    ]
+  }
+}

@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 420" font-family="Inter, -apple-system, 'Segoe UI', sans-serif" font-size="13">
+<defs>
+  <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B0AFCC"/></marker>
+</defs>
+<rect width="760" height="420" fill="#00263C"/>
+<text x="20" y="26" fill="#FFFFFF" font-size="17" font-weight="600" font-family="Outfit, Inter, -apple-system, sans-serif">One gateway, two models: a call recording in, a claim out</text>
+<text x="20" y="46" fill="#B0AFCC">Requests name a model. The gateway routes by name, and each model's endpoint picker chooses a replica.</text>
+
+<!-- control plane -->
+<rect x="250" y="66" width="490" height="54" rx="6" fill="#183D54" stroke="#AD7BFC" stroke-dasharray="4 3"/>
+<text x="266" y="88" fill="#FFFFFF" font-weight="600">Modelplane control plane</text>
+<text x="266" y="107" fill="#B0AFCC">Places each ModelDeployment on a ready cluster with the GPU it asks for</text>
+<line x1="560" y1="120" x2="560" y2="150" stroke="#AD7BFC" stroke-dasharray="4 3" marker-end="url(#a)"/>
+
+<!-- client -->
+<rect x="20" y="210" width="150" height="70" rx="6" fill="#183D54" stroke="#2C5067"/>
+<text x="95" y="238" text-anchor="middle" fill="#FFFFFF" font-weight="600">live.py</text>
+<text x="95" y="258" text-anchor="middle" fill="#B0AFCC">one URL, one key</text>
+
+<!-- gateway -->
+<rect x="210" y="190" width="130" height="110" rx="6" fill="#183D54" stroke="#B0AFCC"/>
+<text x="275" y="236" text-anchor="middle" fill="#FFFFFF" font-weight="600">Gateway</text>
+<text x="275" y="256" text-anchor="middle" fill="#B0AFCC">routes by</text>
+<text x="275" y="273" text-anchor="middle" fill="#B0AFCC">model name</text>
+<line x1="170" y1="245" x2="208" y2="245" stroke="#8B8AAE" stroke-width="1.5" marker-end="url(#a)"/>
+
+<!-- workload cluster -->
+<rect x="380" y="150" width="360" height="250" rx="8" fill="none" stroke="#2C5067"/>
+<text x="396" y="172" fill="#B0AFCC">Workload clusters</text>
+
+<!-- transcribe path -->
+<rect x="396" y="186" width="130" height="78" rx="6" fill="#183D54" stroke="#AD7BFC"/>
+<text x="461" y="214" text-anchor="middle" fill="#FFFFFF" font-weight="600">Endpoint picker</text>
+<text x="461" y="233" text-anchor="middle" fill="#B0AFCC">llm-d v1.1.0,</text>
+<text x="461" y="250" text-anchor="middle" fill="#B0AFCC">parses audio</text>
+<rect x="560" y="186" width="164" height="78" rx="6" fill="#9A5EFC"/>
+<text x="642" y="214" text-anchor="middle" fill="#ffffff" font-weight="600">Cohere Transcribe 2</text>
+<text x="642" y="233" text-anchor="middle" fill="#ffffff">vLLM on 1x L40S</text>
+<text x="642" y="250" text-anchor="middle" fill="#ffffff">audio in, text out</text>
+<line x1="526" y1="225" x2="558" y2="225" stroke="#8B8AAE" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M340,225 L394,225" stroke="#8B8AAE" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<text x="345" y="216" fill="#FFFFFF" font-size="12">1. audio</text>
+
+<!-- llm path -->
+<rect x="396" y="300" width="130" height="78" rx="6" fill="#183D54" stroke="#2C5067"/>
+<text x="461" y="335" text-anchor="middle" fill="#FFFFFF" font-weight="600">Endpoint picker</text>
+<text x="461" y="354" text-anchor="middle" fill="#B0AFCC">chat requests</text>
+<rect x="560" y="300" width="164" height="78" rx="6" fill="#183D54" stroke="#2C5067"/>
+<text x="642" y="330" text-anchor="middle" fill="#FFFFFF" font-weight="600">MiMo-V2.6-Flash</text>
+<text x="642" y="349" text-anchor="middle" fill="#B0AFCC">transcript in,</text>
+<text x="642" y="366" text-anchor="middle" fill="#B0AFCC">claim JSON out</text>
+<line x1="526" y1="339" x2="558" y2="339" stroke="#8B8AAE" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M300,300 L300,339 L394,339" stroke="#8B8AAE" stroke-width="1.5" fill="none" marker-end="url(#a)"/>
+<text x="306" y="358" fill="#FFFFFF" font-size="12">2. transcript</text>
+</svg>
