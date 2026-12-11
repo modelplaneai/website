@@ -118,8 +118,9 @@ above. The PR also adds a speech-to-text example
 ([modelplane#285](https://github.com/modelplaneai/modelplane/issues/285)).
 Under concurrent load, some uploads still fail through v1.1.0: 2 of 84 requests,
 sent 28 at a time, came back as `multipart: NextPart: bufio: buffer full` or as
-vLLM's `Invalid multipart data`. Retrying the request succeeds, and `live.py`
-below retries.
+vLLM's `Invalid multipart data`
+([modelplane#731](https://github.com/modelplaneai/modelplane/issues/731)).
+Retrying the request succeeds, and `live.py` below retries.
 
 ![A client sends audio and then the transcript to one gateway URL. The gateway routes each to its model through that model's endpoint picker, and the Modelplane control plane places each deployment on a cluster.](/blog/cohere-transcribe-2-day-zero/architecture.svg)
 
