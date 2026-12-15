@@ -11,7 +11,7 @@ authors:
     bio: "Dennis is a Principal AI Engineer at Upbound and a core maintainer of Modelplane. He's spent the last two decades on cloud infrastructure and, more recently, AI agents, and is now bringing that work to AI inference with Modelplane."
 tags: ["release", "cncf", "inference", "control-plane", "upcloud"]
 cover: "/blog/modelplane-v0-8/cover.png"
-draft: true
+draft: false
 pinned: false
 ---
 
@@ -109,8 +109,8 @@ explains how the pieces fit.
 
 The endpoint picker used to reject speech-to-text requests before the engine
 saw them. The default picker is now llm-d-router v1.1.0, which parses
-`/v1/audio/transcriptions` and `/v1/audio/translations`. There's a new
-speech-to-text example using Cohere Transcribe 2.
+`/v1/audio/transcriptions` and `/v1/audio/translations`. We used it to
+[serve Cohere Transcribe 2](/blog/cohere-transcribe-2-day-zero) on day zero.
 
 The gateway's latency series now have `service` and `model` labels, so you can
 break TTFT and request latency down by model. They replace the
