@@ -31,9 +31,8 @@ The [KV cache offload
 design](https://github.com/modelplaneai/modelplane/blob/main/design/kv-cache-offload.md)
 behind that NVMe support merged this release. So did the [session affinity
 design](https://github.com/modelplaneai/modelplane/blob/main/design/session-affinity.md).
-It proposes sending each turn of a conversation back to the engine that cached
-the earlier turns. That engine then only has to compute the new messages. It
-isn't built yet, and we'd like your comments on it.
+It sends each turn of a conversation back to the engine that cached the earlier
+turns. We're building it next, and feedback is welcome.
 
 ## UpCloud
 
