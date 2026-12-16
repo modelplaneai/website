@@ -1,14 +1,39 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 258" font-family="Inter, system-ui, sans-serif" font-size="13">
-<rect width="860" height="258" fill="#ffffff"/>
-<text x="190" y="28" fill="#191919" font-size="15" font-weight="600">Model Streamer pull_files from S3: seconds, relative to before</text>
-<text x="178" y="87" text-anchor="end" fill="#191919">8 small files, 16 MB</text>
-<rect x="190" y="60" width="520.0" height="18" fill="#b8b8b8"/>
-<text x="718.0" y="74" fill="#191919">before 0.54 s</text>
-<rect x="190" y="82" width="279.3" height="18" fill="#257de0"/>
-<text x="477.3" y="96" fill="#191919">after 0.29 s</text>
-<text x="178" y="161" text-anchor="end" fill="#191919">Whole model, 16.4 GB</text>
-<rect x="190" y="134" width="520.0" height="18" fill="#b8b8b8"/>
-<text x="718.0" y="148" fill="#191919">before 37.5 s</text>
-<rect x="190" y="156" width="478.4" height="18" fill="#257de0"/>
-<text x="676.4" y="170" fill="#191919">after 34.5 s</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 238" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13">
+<rect width="860" height="238" fill="#ffffff"/>
+<text x="24" y="36" fill="#191919" font-size="19" font-weight="700">Model Streamer pull_files from S3, before and after the change</text>
+<text x="24" y="60" fill="#666666" font-size="13">Qwen3-8B from a real bucket, median of three runs. Each panel has its own scale.</text>
+<text x="24" y="88" fill="#191919" font-weight="600">8 small files, 16 MB</text>
+<text x="412" y="88" text-anchor="end" fill="#006c10" font-weight="700">1.9× faster</text>
+<line x1="86.0" x2="86.0" y1="100" y2="180" stroke="#c2c2c2"/>
+<text x="86.0" y="198" text-anchor="middle" fill="#666666" font-size="12">0</text>
+<line x1="173.3" x2="173.3" y1="100" y2="180" stroke="#e7e7e7"/>
+<text x="173.3" y="198" text-anchor="middle" fill="#666666" font-size="12">0.2</text>
+<line x1="260.7" x2="260.7" y1="100" y2="180" stroke="#e7e7e7"/>
+<text x="260.7" y="198" text-anchor="middle" fill="#666666" font-size="12">0.4</text>
+<line x1="348.0" x2="348.0" y1="100" y2="180" stroke="#e7e7e7"/>
+<text x="348.0" y="198" text-anchor="middle" fill="#666666" font-size="12">0.6</text>
+<text x="76" y="124.0" text-anchor="end" fill="#666666">Before</text>
+<path d="M86.0,104.0 h231.8 a4,4 0 0 1 4,4 v22 a4,4 0 0 1 -4,4 h-231.8 z" fill="#c9c9c9"/>
+<text x="329.8" y="124.0" fill="#191919" font-size="14" font-weight="700">0.54 s</text>
+<text x="76" y="162.0" text-anchor="end" fill="#666666">After</text>
+<path d="M86.0,142.0 h122.6 a4,4 0 0 1 4,4 v22 a4,4 0 0 1 -4,4 h-122.6 z" fill="#257de0"/>
+<text x="220.6" y="162.0" fill="#191919" font-size="14" font-weight="700">0.29 s</text>
+<text x="448" y="88" fill="#191919" font-weight="600">Whole model, 16.4 GB</text>
+<text x="836" y="88" text-anchor="end" fill="#006c10" font-weight="700">8% faster</text>
+<line x1="510.0" x2="510.0" y1="100" y2="180" stroke="#c2c2c2"/>
+<text x="510.0" y="198" text-anchor="middle" fill="#666666" font-size="12">0</text>
+<line x1="575.5" x2="575.5" y1="100" y2="180" stroke="#e7e7e7"/>
+<text x="575.5" y="198" text-anchor="middle" fill="#666666" font-size="12">10</text>
+<line x1="641.0" x2="641.0" y1="100" y2="180" stroke="#e7e7e7"/>
+<text x="641.0" y="198" text-anchor="middle" fill="#666666" font-size="12">20</text>
+<line x1="706.5" x2="706.5" y1="100" y2="180" stroke="#e7e7e7"/>
+<text x="706.5" y="198" text-anchor="middle" fill="#666666" font-size="12">30</text>
+<line x1="772.0" x2="772.0" y1="100" y2="180" stroke="#e7e7e7"/>
+<text x="772.0" y="198" text-anchor="middle" fill="#666666" font-size="12">40</text>
+<text x="500" y="124.0" text-anchor="end" fill="#666666">Before</text>
+<path d="M510.0,104.0 h241.6 a4,4 0 0 1 4,4 v22 a4,4 0 0 1 -4,4 h-241.6 z" fill="#c9c9c9"/>
+<text x="763.6" y="124.0" fill="#191919" font-size="14" font-weight="700">37.5 s</text>
+<text x="500" y="162.0" text-anchor="end" fill="#666666">After</text>
+<path d="M510.0,142.0 h222.0 a4,4 0 0 1 4,4 v22 a4,4 0 0 1 -4,4 h-222.0 z" fill="#257de0"/>
+<text x="744.0" y="162.0" fill="#191919" font-size="14" font-weight="700">34.5 s</text>
 </svg>
