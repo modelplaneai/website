@@ -16,7 +16,7 @@ pinned: false
 
 On one NVIDIA L4, a stock `vllm serve` got Qwen3-8B ready in 110 seconds from
 a cold start, and in 21 seconds when NVIDIA's Snapshot restored it from a
-checkpoint, 5.2 times sooner.
+checkpoint.
 
 I measured this on December 16 at NVIDIA's Run:ai open source contributor
 workshop in Santa Clara, where I also worked out how Modelplane should use
@@ -28,7 +28,7 @@ A new engine reads its weights into GPU memory, compiles the model, captures
 CUDA graphs and sizes its KV cache. Every pod created for a scale-out or to
 replace a failed node repeats that, and during a scale-out users wait for it. A
 Modelplane ModelCache stages the model on shared storage in each cluster, which
-saves the Hugging Face download, but on our L4 most of the time went elsewhere.
+saves the Hugging Face download but none of the rest.
 
 ## Snapshot and Model Streamer
 
@@ -42,47 +42,28 @@ engine as they arrive. vLLM and SGLang support it.
 
 ## Restoring Qwen3-8B on an L4
 
-We ran Qwen3-8B on an EKS node with one L4 and 64 GiB of memory, with the model
-and checkpoints on EFS. We cleared the file cache before every run. Time to
-ready is the gap between the pod's creation and Ready timestamps in Kubernetes,
-which count whole seconds.
+We ran Qwen3-8B on an EKS node with one L4 and 64 GiB of memory. The model and
+checkpoints sat on EFS, and we cleared the file cache before every run. vLLM 0.35
+has routes that prepare a running engine for a checkpoint and resume it after a
+restore. They're on when sleep mode is on. We started `vllm serve` cold once,
+had Snapshot checkpoint it through those routes, and restored it three times
+with the same command and image. Time to ready is the gap between a pod's
+creation and Ready timestamps in Kubernetes, in whole seconds.
 
-vLLM 0.35.0 has routes, enabled with sleep mode, that prepare a running engine
-for a checkpoint and resume it after a restore. Snapshot checkpointed `vllm
-serve` through them, and the restored pods ran the same command and image:
+![Time to ready on one L4. Cold took 110 s, split into loading weights (16 s), compiling with CUDA graphs and KV cache (43 s), and the pod, imports and API server (51 s). Restored took 21 s, 18 s of it restoring from the checkpoint.](/blog/fast-engine-startup/startup.svg)
 
-| Start | Runs | Time to ready | First completion |
-|---|---|---|---|
-| Cold | 1 | 110 s | 0.51 s |
-| Restored by Snapshot | 3 | 21 s (21 to 22) | 0.76 s (0.76 to 0.77) |
+The restores took 21, 21 and 22 seconds, against 110 cold. Loading weights was
+16 seconds of the cold start, or 14%. The rest went to compiling, CUDA graphs
+and the KV cache, and to starting the pod, Python and the API server. A restore
+skips all of that except the pod and container, and spends 18 seconds reading
+the engine's memory back. A restored engine answered its first completion in
+0.76 seconds, against 0.51 cold. Capturing the checkpoint took 163 seconds,
+including the cold start, and stored 20 GB.
 
-With several runs, the table gives the median and, in parentheses, the range. The
-speedup is the cold time over the restored median, 110 s ÷ 21 s = 5.2.
-Capturing the checkpoint took 163 seconds, including a cold start, and the
-checkpoint used 20 GB.
-
-![Time to ready by phase on one L4: vLLM 0.35 cold 110 s and restored 21 s, 5.2 times sooner, and vLLM 0.31 example cold 150 s and restored 23 s, 6.5 times sooner](/blog/fast-engine-startup/startup.svg)
-
-Loading weights is a small part of the 110 second cold start:
-
-| Cold start phase, vLLM 0.35 | Time | Share of 110 s |
-|---|---|---|
-| Load weights | 16 s | 14% |
-| Compile, CUDA graphs, KV cache | 43 s | 39% |
-| Pod, container, Python imports, API server | 51 s | 46% |
-
-The first two come from the engine's log, and the third is the rest of the
-total. Rounding makes the shares sum to 99%. A restore skips loading weights,
-compiling and Python startup. It spends 18 of its 21 seconds reading the
-engine's memory back, and about 3 on the pod and container. The vLLM 0.31.0 bars
-come from Snapshot's example program, since that vLLM predates the checkpoint
-routes. It started cold once in 150 s and restored three times in 23 s each, 6.5
-times sooner.
-
-So faster weight loading can't help much. On vLLM 0.31.0 we ran `vllm serve`
-once with each loader. Weights took 17.5 to 17.6 seconds, and the engine was
-ready in 149 seconds, with the default loader and with Model Streamer, both at
-its defaults and at concurrency 16.
+Since weights are a small share, a faster loader can't help much. We checked
+on vLLM 0.31 with one cold start per loader. Weights took 17.5 to 17.6 seconds,
+and the engine was ready in 149 seconds, with the default loader, Model
+Streamer at its defaults, and Model Streamer at concurrency 16.
 
 NVIDIA publishes
 [measurements on B200](https://github.com/ai-dynamo/snapshot/blob/main/docs/overview/performance.md)
@@ -109,7 +90,7 @@ checkpoint:
     httpPost: {path: /checkpoint/restore, port: 8000}
 ```
 
-Our runs above used this. We wrote the Snapshot resources Modelplane would
+Our L4 runs used exactly these routes. We wrote the Snapshot resources Modelplane would
 generate from it, a capture pod whose sidecar sends `prepare` and restore pods
 that send `resume`. Snapshot accepted them unchanged, captured on the first
 try, and the three restored pods answered the OpenAI API. Nothing in them is
@@ -159,20 +140,16 @@ runs every object through one shared transfer manager, so small files download
 together and a large file still gets every connection. An error or Ctrl-C still
 stops the download at once.
 
-We measured it against a real S3 bucket in us-east-1 from an m6in.2xlarge node,
-three runs of each, before and after back to back in the same pod. The table
-gives the median and the range, and the speedup is before ÷ after:
+We timed Qwen3-8B's 8 small files (16 MB) and the whole model (48 files, 16.4
+GB) from a bucket in us-east-1 to an m6in.2xlarge node with 8 vCPUs, three runs
+each, before and after back to back in the same pod.
 
-| Download | Before | After | Speedup |
-|---|---|---|---|
-| Qwen3-8B's 8 small files (16 MB) | 0.54 s (0.53 to 0.72) | 0.29 s (0.29 to 0.30) | 1.86× |
-| All of Qwen3-8B (48 files, 16.4 GB) | 37.5 s (36.4 to 38.4) | 34.5 s (34.2 to 35.1) | 1.09× |
+![Model Streamer pull_files from S3, median of three runs: 8 small files took 0.54 s before and 0.29 s after, 1.86 times faster. The whole 16.4 GB model took 37.5 s before and 34.5 s after, 1.09 times faster](/blog/fast-engine-startup/s3-pull.svg)
 
-![Model Streamer pull_files from S3, before and after: 8 small files went from 0.54 s to 0.29 s, and the whole 16.4 GB model from 37.5 s to 34.5 s, 1.86 and 1.09 times faster](/blog/fast-engine-startup/s3-pull.svg)
-
-More threads made the whole-model download slower on this 8-vCPU node. Over two
-runs each, it took 36.1 and 36.6 s at the default of 10 threads, 41.6 and 40.7
-s at 32, and 42.7 and 43.1 s at 64. The change keeps the default.
+The small files are the case vLLM hits, and they downloaded 1.86 times faster.
+The whole model took 8% less time, so large files lose nothing. More threads
+made the whole model slower on this node, about 36 seconds at the default of
+10, 41 at 32 and 43 at 64. The change keeps the default.
 
 We tested every version of the change against the real bucket before sending
 it. A throttled local S3 server caught problems the unit tests missed, and the
