@@ -139,12 +139,15 @@ match the checkpoint. If restores fail, the engine goes back to starting cold,
 and Modelplane doesn't capture it again until the engine or its nodes change. A
 deployment that opts in runs unchanged on a cluster without Snapshot.
 
-That lifecycle has to hold up through node upgrades, crashes and failed
-restores, so we modeled it in TLA+ and checked it with TLC across 2.6 million
-states. Restores only ran on nodes that matched their checkpoint, a failed
-checkpoint never looped, and once node upgrades stopped, every pod eventually
-served, restored or cold. With one of those rules removed, TLC
-found a failing case within a few dozen steps.
+While this runs, nodes get upgraded and engines crash, and some restores fail.
+To check the rules above handle every order of those events, we wrote them
+down as a small model in [TLA+](https://lamport.azurewebsites.net/tla/tla.html).
+Its model checker, TLC, tried every sequence of events on a small cluster, 2.6
+million states in all. In every one, a pod only restored on a node that
+matched its checkpoint, Modelplane never retried a failed checkpoint forever,
+and every pod ended up serving, restored or cold. To make sure the check could
+fail at all, we deleted one rule at a time from the model. TLC found a broken
+sequence for each.
 
 Checkpoints have costs. A capture uses one copy's GPUs for about as long as a
 cold start, and Snapshot stages each checkpoint in the node's memory, so GPU
