@@ -32,8 +32,8 @@ OTHER = ("Pod, container, imports and API server", GREY)
 
 # (label, before seconds, after seconds)
 S3 = [
-    ("8 small files, 16 MB", 0.63, 0.35),
-    ("Whole model, 16.4 GB", 40.3, 40.5),
+    ("8 small files, 16 MB", 0.54, 0.29),
+    ("Whole model, 16.4 GB", 37.5, 34.5),
 ]
 
 

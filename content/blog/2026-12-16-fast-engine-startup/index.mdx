@@ -169,14 +169,14 @@ each:
 
 | Download | Before | After |
 |---|---|---|
-| Qwen3-8B's 8 small files (16 MB) | 0.62 to 0.70 s | 0.35 to 0.37 s |
-| All of Qwen3-8B (48 files, 16.4 GB) | 39 to 44 s | 36 to 41 s |
+| Qwen3-8B's 8 small files (16 MB) | 0.53 to 0.72 s | 0.29 to 0.30 s |
+| All of Qwen3-8B (48 files, 16.4 GB) | 36 to 38 s | 34 to 35 s |
 
-![Model Streamer pull_files from S3, before and after: 8 small files went from 0.63 s to 0.35 s, and the whole 16.4 GB model stayed at about 40 s](/blog/fast-engine-startup/s3-pull.svg)
+![Model Streamer pull_files from S3, before and after: 8 small files went from 0.54 s to 0.29 s, and the whole 16.4 GB model from 37.5 s to 34.5 s](/blog/fast-engine-startup/s3-pull.svg)
 
 vLLM calls `pull_files` only for those small files, and streams the weights
-through Model Streamer's native reader. The whole-model download stayed at
-about the same speed. Raising the thread count to 32 or 64 made it slightly
+through Model Streamer's native reader. The whole-model download got
+slightly faster. Raising the thread count to 32 or 64 made it slightly
 slower on this 8-vCPU node. The change keeps the default of 10 threads.
 
 Our first version split the threads between files up front, and on the real
