@@ -80,8 +80,7 @@ snapshot:
 Modelplane runs one extra copy of the engine, checkpoints it once it's ready,
 and from then on every new pod of that engine restores from the checkpoint. If
 a restore fails, the pod starts the normal way. A deployment that opts in still
-runs unchanged on a cluster without Snapshot. On clusters running NVIDIA Dynamo, the same
-opt-in turns on Dynamo's own Snapshot integration.
+runs unchanged on a cluster without Snapshot.
 
 Streaming and restoring work together. A restored pod doesn't load weights at all, so the
 streamer settings matter for the pods that start cold. Those are the first
