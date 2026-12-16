@@ -1,0 +1,101 @@
+---
+title: "Starting Engines Faster with NVIDIA Snapshot and Model Streamer"
+description: "We spent a day at NVIDIA's Run:ai open source contributor workshop looking at two open source projects that cut how long an inference engine takes to start. Here's how we plan to use them in Modelplane."
+date: "2026-12-16"
+authors:
+  - name: "Dennis Ramdass"
+    title: "Principal AI Engineer, Upbound"
+    url: "https://github.com/dennis-upbound"
+    avatar: "/authors/dennis.jpg"
+    github: "https://github.com/dennis-upbound"
+    bio: "Dennis is a Principal AI Engineer at Upbound and a core maintainer of Modelplane. He's spent the last two decades on cloud infrastructure and, more recently, AI agents, and is now bringing that work to AI inference with Modelplane."
+tags: ["inference", "open source", "nvidia", "startup"]
+draft: true
+pinned: false
+---
+
+Today I joined NVIDIA's Run:ai open source contributor workshop in Santa
+Clara. NVIDIA has been opening up the pieces of its AI platform, and the
+workshop brought contributors together with the engineers who build them. I
+went in to see what Modelplane could use. I came out with a design for making
+inference engines start faster.
+
+## Why startup time matters
+
+A new inference engine takes minutes before it can answer a request. It
+reads the model's weights into GPU memory. Then it sets up CUDA and captures
+CUDA graphs, among other warm-up work. A large model can spend
+several minutes on that before it serves anything.
+
+Every new engine spends that time again, whether a deployment scales out to
+meet demand or a node fails. The slower an engine starts, the more spare GPUs a team keeps running
+just in case.
+
+Modelplane already moves weights close to the GPUs. A ModelCache stages a
+model on shared storage in each cluster, so engines don't download it from
+Hugging Face every time. That only helps if the engine reads the cache quickly,
+though, and it does nothing for the rest of startup.
+
+## Two NVIDIA projects
+
+[Model Streamer](https://github.com/dsx-ai-factory/model-streamer) loads
+SafeTensors weights with many reads at once and hands tensors to the engine as
+they arrive. vLLM and SGLang support it today. Our docs already recommend it
+for caches on EFS, where it turned a large model's load from tens of minutes
+into minutes. Its speed depends on more than 30 settings, and the right ones
+depend on the storage. Today each team finds them by trial and error.
+
+[Snapshot](https://github.com/ai-dynamo/snapshot) checkpoints a running GPU
+pod, including what's in GPU memory, and restores it into a new pod on another
+node with the same GPU. A restored engine skips loading weights and setting
+up, and is ready in seconds. Snapshot leaves the decisions about what to
+checkpoint, when, and which pods restore, to whatever integrates it. Run:ai
+and Dynamo integrate it today.
+
+## What we're proposing for Modelplane
+
+Modelplane knows what those decisions need: each engine's pod template, which
+GPUs it runs on and when its pods become ready. So we're proposing to wire
+both projects in.
+
+For weights, the platform team records the Model Streamer settings that suit
+each cluster's storage on the InferenceCluster. Modelplane passes them to every
+engine that uses a cache. The ML team keeps choosing the loader in its engine
+command, as it does today.
+
+For startup, an engine opts in with a short `snapshot` block:
+
+```yaml
+snapshot:
+  checkpointReadinessProbe:
+    httpGet:
+      path: /checkpoint/status
+      port: 8000
+  postRestore:
+    httpPost:
+      path: /checkpoint/restore
+      port: 8000
+```
+
+Modelplane runs one extra copy of the engine, checkpoints it once it's ready,
+and from then on every new pod of that engine restores from the checkpoint. If
+a restore fails, the pod starts the normal way. A deployment that opts in still
+runs unchanged on a cluster without Snapshot.
+
+Streaming and restoring work together. A restored pod doesn't load weights at all, so the
+streamer settings matter for the pods that start cold. Those are the first
+pods of each engine version, and the one Modelplane checkpoints.
+
+The design is a draft, and we'd like feedback on it. It's in
+[modelplane#747](https://github.com/modelplaneai/modelplane/pull/747).
+
+## What's next
+
+Snapshot restores single-node engines today, so that's where we'll start.
+Multi-node engines and restoring on a new cluster will follow as Snapshot
+grows. We also plan to measure Model Streamer settings on the storage
+Modelplane provisions itself, so teams on those clusters get good defaults
+without tuning.
+
+Thanks to the NVIDIA team for hosting the workshop and for opening up these
+projects. Both are Apache-2.0, and both welcome contributions.
