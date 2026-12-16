@@ -1,6 +1,6 @@
 ---
 title: "Starting Engines Faster with NVIDIA Snapshot and Model Streamer"
-description: "We spent a day at NVIDIA's Run:ai open source contributor workshop measuring two open source projects that cut how long an inference engine takes to start. Here's what we measured on one L4 GPU, and how we plan to use them in Modelplane."
+description: "On one NVIDIA L4, we measured how much NVIDIA Snapshot and Model Streamer cut an inference engine's startup time, at NVIDIA's Run:ai open source contributor workshop. Here's what we found, and how we plan to use both projects in Modelplane."
 date: "2026-12-16"
 authors:
   - name: "Dennis Ramdass"
@@ -16,36 +16,43 @@ pinned: false
 
 {/* Placeholders marked [TBD: ...] come from the L4 benchmark run. */}
 
-Today I joined NVIDIA's Run:ai open source contributor workshop in Santa
-Clara. I spent it measuring two open source projects that make inference
-engines start faster, and working out how Modelplane should use them.
+On one NVIDIA L4, vLLM got Qwen3-8B ready in [TBD: quickest `vllm serve` cold start] from a cold start, and in [TBD: restore] when NVIDIA's Snapshot restored it from a
+checkpoint.
 
-On one NVIDIA L4, vLLM serving Qwen3-8B took [TBD: cold start] to start
-from scratch. Restored from a checkpoint, it served in [TBD: restore time].
+I measured this on December 16 at NVIDIA's Run:ai open source contributor
+workshop in Santa Clara, and worked out how Modelplane should use Snapshot and
+a second NVIDIA project, Model Streamer.
 
 ## What we measured
 
-We ran vLLM 0.31.0 with Qwen3-8B on an EKS node with one L4 GPU and 64 GiB of
-memory, with the model and the checkpoints on EFS. For the restores we used
-Snapshot's own vLLM example, which prepares the engine before the checkpoint
-and resumes it after. We cleared the node's file cache before every run, and
-timed each pod from creation until it was ready to serve:
+We ran Qwen3-8B on an EKS node with one L4 GPU and 64 GiB of memory, with the
+model and the checkpoints on EFS. The cold pods ran `vllm serve` from the vLLM
+0.31.0 image. That version predates vLLM's checkpoint routes, so for the
+checkpoint and the restores we used Snapshot's own vLLM example. It runs the
+same engine settings through vLLM's Python API, and reports ready once the
+restored engine has answered a test prompt. To compare like with like, we also
+started that example cold. We cleared the node's file cache before every run,
+and timed each pod from creation until Kubernetes marked it ready:
 
-| How the Engine Started | Time to Ready |
+| Start | Time to ready |
 |---|---|
-| Cold, vLLM's default loader | [TBD] |
-| Cold, Model Streamer | [TBD] |
-| Restored by Snapshot | [TBD] |
+| Cold, `vllm serve`, default loader | [TBD] |
+| Cold, `vllm serve`, Model Streamer defaults | [TBD] |
+| Cold, `vllm serve`, Model Streamer at concurrency 16 | [TBD] |
+| Cold, Snapshot's example | [TBD] |
+| Restored by Snapshot, first restore | [TBD] |
+| Restored by Snapshot, next two restores | [TBD] |
 
-The checkpoint took [TBD: capture time] to write and used [TBD: size] of
-storage. On EFS, Model Streamer loaded the weights in [TBD: streamer time] at a
-concurrency of [TBD: concurrency], against [TBD: default time] with its defaults.
+Capturing the checkpoint took [TBD: capture time], including a cold start of
+the engine. The checkpoint used [TBD: size] of storage.
 
-These are numbers from one GPU, one model and one storage system, and yours
+These numbers come from one GPU, one model and one storage system, and yours
 will differ. NVIDIA publishes
 [measurements on B200](https://github.com/ai-dynamo/snapshot/blob/main/docs/overview/performance.md)
-for larger models, where restores took 4 to 30 seconds against cold starts of
-one and a half to six and a half minutes.
+across 22 configurations, where restores took 4 to 43 seconds and cold starts
+took one and a half to eighteen and a half minutes. Those time the engine
+process alone, so they leave out pod scheduling and container startup, which
+our numbers include.
 
 ## Why startup time matters
 
@@ -54,9 +61,10 @@ captures CUDA graphs and sizes its KV cache. Every new pod spends that time
 again, whether a deployment scales out to meet demand or a node fails. The
 slower an engine starts, the longer users wait while it scales out.
 
-Modelplane already stages each model on shared storage in every cluster, so
-engines don't download it from Hugging Face every time. That only helps if the
-engine reads the cache quickly, and it does nothing for the rest of startup.
+Modelplane can stage a model on shared storage in each cluster with a
+ModelCache, so engines don't download it from Hugging Face every time. That
+only helps if the engine reads the cache quickly, and it does nothing for the
+rest of startup.
 
 ## Two NVIDIA projects
 
@@ -69,21 +77,21 @@ them by trial and error.
 [Snapshot](https://github.com/ai-dynamo/snapshot) checkpoints a running GPU
 pod, including what's in GPU memory, and restores it into a new pod on a node
 with the same GPU, driver and kernel. A restored engine skips loading weights
-and warming up. The platform that runs Snapshot chooses what to checkpoint, when, and which
-pods restore from which checkpoint.
+and warming up. The platform that runs Snapshot chooses what to checkpoint,
+when, and which pods restore from which checkpoint.
 
 ## What we're proposing for Modelplane
 
 Modelplane already knows each engine's pod template, which GPUs it runs on and
 when its pods become ready, so it can make those choices.
 
-For weights, Modelplane sets Model Streamer settings measured on each kind of
-storage, such as EFS, on every engine that uses a model cache. Nobody has to
-tune them, and the ML team keeps choosing the loader in its engine command.
+For weights, Modelplane would set Model Streamer settings measured on each kind
+of storage on every engine that uses a model cache. It starts with EFS, and engines on storage we haven't measured load as they do today. The ML team keeps choosing the
+loader in its engine command.
 
 For startup, an engine opts in with a `checkpoint` block that picks the method,
-Snapshot for now. An engine with checkpoint routes, like vLLM, can also say how
-to prepare for a checkpoint and resume after one:
+Snapshot for now. An engine with checkpoint routes, like recent vLLM releases,
+can also say how to prepare for a checkpoint and resume after one:
 
 ```yaml
 checkpoint:
@@ -99,30 +107,42 @@ checkpoint:
 ```
 
 Modelplane runs one extra copy of the engine, prepares it and has Snapshot
-checkpoint it. Every replica of the same engine version on the cluster shares
-that checkpoint. Once it's ready, Modelplane rolls the engine's pods one at a
-time, and each new pod restores. From then on, pods created for a scale-out or
-after a node failure restore too. Modelplane schedules restored pods only on nodes whose GPU, driver and kernel
-match the checkpoint. If a restore fails, the engine goes
-back to starting cold, and Modelplane takes a new checkpoint. A deployment
-that opts in runs unchanged on a cluster without Snapshot.
+checkpoint it. Every replica of the same engine version on the same kind of
+node shares that checkpoint. Once it's ready, Modelplane rolls the engine's
+pods one at a time, and each new pod restores. From then on, pods created for a
+scale-out or after a node failure restore too. Restored pods run only on nodes
+whose GPU, driver and kernel match the checkpoint. If restores fail, the engine
+goes back to starting cold, and Modelplane doesn't capture it again until the
+engine or its nodes change. A deployment that opts in runs unchanged on a
+cluster without Snapshot.
 
-Streaming and restoring work together. A restored pod doesn't load weights, so
-the streamer settings matter for the pods that start cold: the first pods of
-each engine version, and the copy Modelplane checkpoints.
+Checkpoints have costs. A capture uses one copy's GPUs for a few minutes, and
+Snapshot stages each checkpoint in the node's memory, so GPU nodes need memory
+to spare. An engine with one copy is down for one restore when its pods roll.
+A checkpoint contains the engine's process memory unencrypted, including any
+token in its environment, so Modelplane keeps checkpoints on the cluster.
+Snapshot also runs a privileged agent on every GPU node. vLLM's checkpoint
+routes have no authentication yet, so Modelplane's gateway won't forward them.
+
+A restored pod doesn't load weights. The streamer settings matter for the pods
+that start cold: the first pods of each engine version, and the copy
+Modelplane checkpoints.
 
 The design is a draft, and we'd like feedback on it. It's in
 [modelplane#747](https://github.com/modelplaneai/modelplane/pull/747).
 
-## What's next
+## Upstream
 
 At the workshop we filed
-[ai-dynamo/snapshot#1544](https://github.com/ai-dynamo/snapshot/issues/1544),
-which asks Snapshot to publish the key it uses to decide whether a pod can
-restore from a checkpoint, so Modelplane can match pods with Snapshot's own
-rules. We also picked up
+[ai-dynamo/snapshot#1544](https://github.com/ai-dynamo/snapshot/issues/1544).
+It asks Snapshot to publish the key it uses to match a pod with a checkpoint.
+The key covers the pod template and the target node, and it's versioned, so platforms like Modelplane, Run:ai and Dynamo can match pods with
+Snapshot's own rules and notice when the rules change. We also picked up
 [dsx-ai-factory/model-streamer#478](https://github.com/dsx-ai-factory/model-streamer/issues/478),
-which makes Model Streamer download a model's files from S3 in parallel.
+which downloads a model's files from S3 in parallel. That helps repositories
+with many small files, and we're making sure large models don't get slower.
+
+## What's next
 
 We're starting with single-node engines, which Snapshot restores today.
 Multi-node engines, and sharing checkpoints across clusters, will follow as
