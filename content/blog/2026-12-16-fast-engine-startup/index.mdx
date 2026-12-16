@@ -58,10 +58,9 @@ Modelplane knows what those decisions need: each engine's pod template, which
 GPUs it runs on and when its pods become ready. So we're proposing to wire
 both projects in.
 
-For weights, the platform team records the Model Streamer settings that suit
-each cluster's storage on the InferenceCluster. Modelplane passes them to every
-engine that uses a cache. The ML team keeps choosing the loader in its engine
-command, as it does today.
+For weights, Modelplane sets Model Streamer settings measured on each kind of
+storage, such as EFS, on every engine that uses a cache. Nobody has to tune
+them, and the ML team keeps choosing the loader in its engine command.
 
 For startup, an engine opts in with a short `snapshot` block:
 
@@ -93,9 +92,8 @@ The design is a draft, and we'd like feedback on it. It's in
 
 Snapshot restores single-node engines today, so that's where we'll start.
 Multi-node engines and restoring on a new cluster will follow as Snapshot
-grows. We also plan to measure Model Streamer settings on the storage
-Modelplane provisions itself, so teams on those clusters get good defaults
-without tuning.
+grows. We also plan to measure Model Streamer settings on Filestore and other storage
+with Model Streamer's own benchmark tools.
 
 Thanks to the NVIDIA team for hosting the workshop and for opening up these
 projects. Both are Apache-2.0, and both welcome contributions.
