@@ -81,19 +81,21 @@ For weights, Modelplane sets Model Streamer settings measured on each kind of
 storage, such as EFS, on every engine that uses a model cache. Nobody has to
 tune them, and the ML team keeps choosing the loader in its engine command.
 
-For startup, an engine opts in with a `snapshot` block. `snapshot: {}` is
-enough. An engine with checkpoint routes, like vLLM, can also say how to
-prepare for a checkpoint and resume after one:
+For startup, an engine opts in with a `checkpoint` block that picks the method,
+Snapshot for now. An engine with checkpoint routes, like vLLM, can also say how
+to prepare for a checkpoint and resume after one:
 
 ```yaml
-snapshot:
-  preCheckpoint:
-    httpPost: {path: /checkpoint/prepare, port: 8000}
-  checkpointReadinessProbe:
-    httpGet: {path: /checkpoint/status, port: 8000}
-  lifecycle:
-    postRestore:
-      httpPost: {path: /checkpoint/restore, port: 8000}
+checkpoint:
+  method: Snapshot
+  snapshot:
+    preCheckpoint:
+      httpPost: {path: /checkpoint/prepare, port: 8000}
+    checkpointReadinessProbe:
+      httpGet: {path: /checkpoint/status, port: 8000}
+    lifecycle:
+      postRestore:
+        httpPost: {path: /checkpoint/restore, port: 8000}
 ```
 
 Modelplane runs one extra copy of the engine, prepares it and has Snapshot
