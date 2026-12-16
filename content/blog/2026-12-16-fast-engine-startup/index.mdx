@@ -43,6 +43,8 @@ and timed each pod from creation until Kubernetes marked it ready:
 | Restored by Snapshot, first restore | [TBD] |
 | Restored by Snapshot, next two restores | [TBD] |
 
+![Seconds from pod creation to ready for Qwen3-8B on one L4: a cold vllm serve spent 18 s loading weights, 69 s compiling and capturing CUDA graphs, and 63 s starting the pod, container and process; a Snapshot restore took 19 s plus 4 s of pod start](/blog/fast-engine-startup/startup.svg)
+
 Capturing the checkpoint took [TBD: capture time], including a cold start of
 the engine. The checkpoint used [TBD: size] of storage.
 
@@ -131,16 +133,50 @@ Modelplane checkpoints.
 The design is a draft, and we'd like feedback on it. It's in
 [modelplane#747](https://github.com/modelplaneai/modelplane/pull/747).
 
-## Upstream
+## What we fixed upstream
 
-At the workshop we filed
-[ai-dynamo/snapshot#1544](https://github.com/ai-dynamo/snapshot/issues/1544).
-It asks Snapshot to publish the key it uses to match a pod with a checkpoint.
-The key covers the pod template and the target node, and it's versioned, so platforms like Modelplane, Run:ai and Dynamo can match pods with
-Snapshot's own rules and notice when the rules change. We also picked up
-[dsx-ai-factory/model-streamer#478](https://github.com/dsx-ai-factory/model-streamer/issues/478),
-which downloads a model's files from S3 in parallel. That helps repositories
-with many small files, and we're making sure large models don't get slower.
+We sent two changes to the NVIDIA projects we used.
+
+### Run:ai Model Streamer: parallel S3 downloads
+
+Model Streamer's `pull_files` downloads a model's other files from S3, such as
+its configs, tokenizer and weight index. vLLM calls it before streaming the
+weights. It downloaded one object at a time, so a repository with many small
+files paid one round trip after another
+([dsx-ai-factory/model-streamer#478](https://github.com/dsx-ai-factory/model-streamer/issues/478)).
+Our change [TBD: PR link] runs every object through one shared transfer
+manager, so small files download together and a large file still gets every
+connection. An error or Ctrl-C still stops the download at once.
+
+We measured it against a real S3 bucket from an m6in.2xlarge node, three runs
+each:
+
+| Download | Before | After |
+|---|---|---|
+| Qwen3-8B's 8 small files (16 MB) | 0.62 to 0.70 s | 0.35 to 0.37 s |
+| All of Qwen3-8B (48 files, 16.4 GB) | 39 to 44 s | 36 to 41 s |
+| All of Qwen3-8B, [TBD: threads] threads | | [TBD] |
+
+![Model Streamer pull_files from S3, before and after: 8 small files went from 0.63 s to 0.35 s, and the whole 16.4 GB model stayed at about 40 s](/blog/fast-engine-startup/s3-pull.svg)
+
+Our first version split the threads between files up front, and on the real
+bucket it made the whole-model download almost twice as slow. A test against
+a throttled S3 server caught the cause, and we measured every version on real
+S3 before sending it.
+
+### Snapshot: a published restore key
+
+Snapshot decides whether a pod can restore from a checkpoint by comparing the
+pod and its node against what the checkpoint recorded. A platform that runs
+Snapshot has to make the same decision earlier, when it picks which checkpoint
+a new pod should restore. We filed
+[ai-dynamo/snapshot#1544](https://github.com/ai-dynamo/snapshot/issues/1544)
+to have Snapshot publish that decision as a key, and sent a change [TBD: PR
+link] that adds it. The key covers the pod template and the target node. It has a
+version number, so Modelplane, Run:ai and Dynamo can match pods with Snapshot's own
+rules and notice when the rules change. It refuses inputs it can't judge, such
+as a CPU flag spelled the way Node Feature Discovery labels it, so two nodes
+Snapshot would tell apart never share a key. [TBD: live check result.]
 
 ## What's next
 

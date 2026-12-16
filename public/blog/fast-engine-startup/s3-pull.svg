@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 258" font-family="Inter, system-ui, sans-serif" font-size="13">
+<rect width="860" height="258" fill="#ffffff"/>
+<text x="190" y="28" fill="#191919" font-size="15" font-weight="600">Model Streamer pull_files from S3: seconds, relative to before</text>
+<text x="178" y="87" text-anchor="end" fill="#191919">8 small files, 16 MB</text>
+<rect x="190" y="60" width="520.0" height="18" fill="#b8b8b8"/>
+<text x="718.0" y="74" fill="#191919">before 0.63 s</text>
+<rect x="190" y="82" width="288.9" height="18" fill="#257de0"/>
+<text x="486.9" y="96" fill="#191919">after 0.35 s</text>
+<text x="178" y="161" text-anchor="end" fill="#191919">Whole model, 16.4 GB</text>
+<rect x="190" y="134" width="517.4" height="18" fill="#b8b8b8"/>
+<text x="715.4" y="148" fill="#191919">before 40.3 s</text>
+<rect x="190" y="156" width="520.0" height="18" fill="#257de0"/>
+<text x="718.0" y="170" fill="#191919">after 40.5 s</text>
+</svg>
