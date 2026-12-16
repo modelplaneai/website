@@ -134,11 +134,45 @@ instead of matching wrongly. When the function gets an input it doesn't
 recognize, such as a CPU feature in an unknown spelling, it returns an error
 instead of a key.
 
-We tested it against our real L4 checkpoint. It flagged a restore template that
-had lost the capture's command-line arguments, a restore that would have
-failed. It also found that Kubernetes node labels and the NVIDIA driver spell
-the L4's name differently, which gave one GPU two keys. We fixed that before
-sending the change.
+Here's the key for the pod that captured our L4 checkpoint, computed from its
+pod spec and the node it ran on:
+
+```go
+key, err := compat.RestoreKey(&capturePod.Spec, "main", compat.Target{
+    CPUArch:       "amd64",
+    KernelVersion: "6.12.120-145.218.amzn2023.x86_64",
+    CPUFeatures:   cpuFlags, // from /proc/cpuinfo, such as avx2
+    GPU: compat.GPUInfo{
+        DriverVersion: "580.196.11",
+        Devices:       []compat.GPUDevice{{ProductName: "NVIDIA L4"}},
+    },
+})
+// key == "v1-7f8ee00a3758f983738a4dbfdb865ea4"
+```
+
+Running it against that checkpoint caught two problems. First, the restore pod
+template we had written for the benchmark left out part of the capture's
+container:
+
+```yaml
+# Capture pod                                # Restore pod, as we first wrote it
+command: [python3, /snapshot-app/app.py]     command: [python3, /snapshot-app/app.py]
+args: ['{"model": "/hf-cache/Qwen3-8B"}']    # args missing
+env:                                         env:
+- {name: VLLM_MAX_MODEL_LEN, value: "4096"}  # VLLM_* and HF_* variables missing
+# Omitted for brevity
+```
+
+Those restores still worked, because a restored process keeps the arguments and
+environment from its capture. But the pod spec no longer said what the pod ran,
+and a later edit to it wouldn't have taken effect. The key treats that as a
+mismatch. The restore template's key was `v1-46e622428b6cd944a9e23c53afc212a3`,
+and with the arguments and variables copied back it matched the capture's.
+
+Second, the same L4 came out with two keys. Kubernetes node labels name it
+`NVIDIA-L4`, and the NVIDIA driver names it `NVIDIA L4`, so a platform reading
+labels and an agent reading the driver disagreed. The change now treats the two
+spellings as the same GPU.
 
 ## Bringing Snapshot to Modelplane
 
