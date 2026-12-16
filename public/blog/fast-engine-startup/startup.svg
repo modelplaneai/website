@@ -1,39 +1,52 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 332" font-family="Inter, system-ui, sans-serif" font-size="13">
-<rect width="860" height="332" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 492" font-family="Inter, system-ui, sans-serif" font-size="13">
+<rect width="860" height="492" fill="#ffffff"/>
 <text x="190" y="28" fill="#191919" font-size="15" font-weight="600">Qwen3-8B on one L4: seconds from pod creation to ready</text>
-<line x1="190.0" x2="190.0" y1="52" y2="240" stroke="#e6e6e6"/>
-<text x="190.0" y="256" text-anchor="middle" fill="#666666">0</text>
-<line x1="290.7" x2="290.7" y1="52" y2="240" stroke="#e6e6e6"/>
-<text x="290.7" y="256" text-anchor="middle" fill="#666666">25</text>
-<line x1="391.3" x2="391.3" y1="52" y2="240" stroke="#e6e6e6"/>
-<text x="391.3" y="256" text-anchor="middle" fill="#666666">50</text>
-<line x1="492.0" x2="492.0" y1="52" y2="240" stroke="#e6e6e6"/>
-<text x="492.0" y="256" text-anchor="middle" fill="#666666">75</text>
-<line x1="592.7" x2="592.7" y1="52" y2="240" stroke="#e6e6e6"/>
-<text x="592.7" y="256" text-anchor="middle" fill="#666666">100</text>
-<line x1="693.4" x2="693.4" y1="52" y2="240" stroke="#e6e6e6"/>
-<text x="693.4" y="256" text-anchor="middle" fill="#666666">125</text>
-<line x1="794.0" x2="794.0" y1="52" y2="240" stroke="#e6e6e6"/>
-<text x="794.0" y="256" text-anchor="middle" fill="#666666">150</text>
-<text x="178" y="88.0" text-anchor="end" fill="#191919">Cold, vllm serve</text>
-<rect x="190.0" y="60" width="70.9" height="46" fill="#257de0"/>
-<text x="225.4" y="88.0" text-anchor="middle" fill="#ffffff">18</text>
-<rect x="260.9" y="60" width="277.0" height="46" fill="#f47230"/>
-<text x="399.4" y="88.0" text-anchor="middle" fill="#ffffff">69</text>
-<rect x="537.9" y="60" width="252.1" height="46" fill="#b8b8b8"/>
-<text x="664.0" y="88.0" text-anchor="middle" fill="#ffffff">63</text>
-<text x="798.0" y="88.0" fill="#191919" font-weight="600">149 s</text>
-<text x="178" y="168.0" text-anchor="end" fill="#191919">Restored by Snapshot</text>
-<rect x="190.0" y="140" width="74.9" height="46" fill="#00b894"/>
-<text x="227.4" y="168.0" text-anchor="middle" fill="#ffffff">19</text>
-<rect x="264.9" y="140" width="17.7" height="46" fill="#b8b8b8"/>
-<text x="290.6" y="168.0" fill="#191919" font-weight="600">23 s</text>
-<rect x="190" y="282" width="12" height="12" fill="#257de0"/>
-<text x="208" y="292" fill="#666666">Load weights</text>
-<rect x="490" y="282" width="12" height="12" fill="#f47230"/>
-<text x="508" y="292" fill="#666666">Compile, CUDA graphs, KV cache</text>
-<rect x="190" y="304" width="12" height="12" fill="#b8b8b8"/>
-<text x="208" y="314" fill="#666666">Pod, container and process start</text>
-<rect x="490" y="304" width="12" height="12" fill="#00b894"/>
-<text x="508" y="314" fill="#666666">Restore</text>
+<line x1="190.0" x2="190.0" y1="52" y2="400" stroke="#e6e6e6"/>
+<text x="190.0" y="416" text-anchor="middle" fill="#666666">0</text>
+<line x1="290.7" x2="290.7" y1="52" y2="400" stroke="#e6e6e6"/>
+<text x="290.7" y="416" text-anchor="middle" fill="#666666">25</text>
+<line x1="391.3" x2="391.3" y1="52" y2="400" stroke="#e6e6e6"/>
+<text x="391.3" y="416" text-anchor="middle" fill="#666666">50</text>
+<line x1="492.0" x2="492.0" y1="52" y2="400" stroke="#e6e6e6"/>
+<text x="492.0" y="416" text-anchor="middle" fill="#666666">75</text>
+<line x1="592.7" x2="592.7" y1="52" y2="400" stroke="#e6e6e6"/>
+<text x="592.7" y="416" text-anchor="middle" fill="#666666">100</text>
+<line x1="693.4" x2="693.4" y1="52" y2="400" stroke="#e6e6e6"/>
+<text x="693.4" y="416" text-anchor="middle" fill="#666666">125</text>
+<line x1="794.0" x2="794.0" y1="52" y2="400" stroke="#e6e6e6"/>
+<text x="794.0" y="416" text-anchor="middle" fill="#666666">150</text>
+<text x="178" y="88.0" text-anchor="end" fill="#191919">vLLM 0.35, cold</text>
+<rect x="190.0" y="60" width="63.6" height="46" fill="#257de0"/>
+<text x="221.8" y="88.0" text-anchor="middle" fill="#ffffff">16</text>
+<rect x="253.6" y="60" width="173.6" height="46" fill="#f47230"/>
+<text x="340.4" y="88.0" text-anchor="middle" fill="#ffffff">43</text>
+<rect x="427.2" y="60" width="205.8" height="46" fill="#b8b8b8"/>
+<text x="530.1" y="88.0" text-anchor="middle" fill="#ffffff">51</text>
+<text x="641.0" y="88.0" fill="#191919" font-weight="600">110 s</text>
+<text x="178" y="168.0" text-anchor="end" fill="#191919">vLLM 0.35, restored</text>
+<rect x="190.0" y="140" width="74.1" height="46" fill="#00b894"/>
+<text x="227.0" y="168.0" text-anchor="middle" fill="#ffffff">18</text>
+<rect x="264.1" y="140" width="14.5" height="46" fill="#b8b8b8"/>
+<text x="286.6" y="168.0" fill="#191919" font-weight="600">22 s</text>
+<text x="178" y="248.0" text-anchor="end" fill="#191919">vLLM 0.31, cold</text>
+<rect x="190.0" y="220" width="70.9" height="46" fill="#257de0"/>
+<text x="225.4" y="248.0" text-anchor="middle" fill="#ffffff">18</text>
+<rect x="260.9" y="220" width="277.0" height="46" fill="#f47230"/>
+<text x="399.4" y="248.0" text-anchor="middle" fill="#ffffff">69</text>
+<rect x="537.9" y="220" width="252.1" height="46" fill="#b8b8b8"/>
+<text x="664.0" y="248.0" text-anchor="middle" fill="#ffffff">63</text>
+<text x="798.0" y="248.0" fill="#191919" font-weight="600">149 s</text>
+<text x="178" y="328.0" text-anchor="end" fill="#191919">vLLM 0.31, restored</text>
+<rect x="190.0" y="300" width="74.9" height="46" fill="#00b894"/>
+<text x="227.4" y="328.0" text-anchor="middle" fill="#ffffff">19</text>
+<rect x="264.9" y="300" width="17.7" height="46" fill="#b8b8b8"/>
+<text x="290.6" y="328.0" fill="#191919" font-weight="600">23 s</text>
+<rect x="190" y="442" width="12" height="12" fill="#257de0"/>
+<text x="208" y="452" fill="#666666">Load weights</text>
+<rect x="490" y="442" width="12" height="12" fill="#f47230"/>
+<text x="508" y="452" fill="#666666">Compile, CUDA graphs, KV cache</text>
+<rect x="190" y="464" width="12" height="12" fill="#b8b8b8"/>
+<text x="208" y="474" fill="#666666">Pod, container, imports and API server</text>
+<rect x="490" y="464" width="12" height="12" fill="#00b894"/>
+<text x="508" y="474" fill="#666666">Restore</text>
 </svg>

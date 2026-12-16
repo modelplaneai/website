@@ -21,11 +21,14 @@ BLUE, GREEN, ORANGE, GREY = "#257de0", "#00b894", "#f47230", "#b8b8b8"
 # (label, total seconds, [(phase, seconds, color)]); the phases before the last fill
 # in from the logs, and the last one is whatever remains of the total.
 STARTUP = [
-    ("Cold, vllm serve", 149, [("Load weights", 17.6, BLUE),
-                               ("Compile, CUDA graphs, KV cache", 68.8, ORANGE)]),
-    ("Restored by Snapshot", 23, [("Restore", 18.6, GREEN)]),
+    ("vLLM 0.35, cold", 110, [("Load weights", 15.8, BLUE),
+                              ("Compile, CUDA graphs, KV cache", 43.1, ORANGE)]),
+    ("vLLM 0.35, restored", 22, [("Restore", 18.4, GREEN)]),
+    ("vLLM 0.31, cold", 149, [("Load weights", 17.6, BLUE),
+                              ("Compile, CUDA graphs, KV cache", 68.8, ORANGE)]),
+    ("vLLM 0.31, restored", 23, [("Restore", 18.6, GREEN)]),
 ]
-OTHER = ("Pod, container and process start", GREY)
+OTHER = ("Pod, container, imports and API server", GREY)
 
 # (label, before seconds, after seconds)
 S3 = [
