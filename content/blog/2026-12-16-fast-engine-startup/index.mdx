@@ -159,11 +159,11 @@ checkpoint:
     httpPost: {path: /checkpoint/restore, port: 8000}
 ```
 
-Our workshop runs used exactly these routes. We wrote the Snapshot resources Modelplane would
-generate from it, a capture pod whose sidecar sends `prepare` and restore pods
-that send `resume`. Snapshot accepted them unchanged, captured on the first
-try, and the three restored pods answered the OpenAI API. Nothing in them is
-specific to vLLM.
+Our workshop runs used exactly these routes. We wrote the Snapshot resources
+Modelplane would generate from it, a capture pod whose sidecar sends `prepare`
+and restore pods that send `resume`. Snapshot accepted them unchanged, captured
+on the first try, and the three restored pods answered the OpenAI API. Nothing
+in them is specific to vLLM.
 
 The cluster says how it takes checkpoints, Snapshot for now, so a second method
 later wouldn't change any engine:
