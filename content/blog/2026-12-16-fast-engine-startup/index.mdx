@@ -16,7 +16,7 @@ pinned: false
 
 {/* Placeholders marked [TBD: ...] come from the L4 benchmark run. */}
 
-On one NVIDIA L4, vLLM got Qwen3-8B ready in [TBD: quickest `vllm serve` cold start] from a cold start, and in [TBD: restore] when NVIDIA's Snapshot restored it from a
+On one NVIDIA L4, vLLM got Qwen3-8B ready in 149 seconds from a cold start, and in 23 seconds when NVIDIA's Snapshot restored it from a
 checkpoint.
 
 I measured this on December 16 at NVIDIA's Run:ai open source contributor
@@ -36,17 +36,23 @@ and timed each pod from creation until Kubernetes marked it ready:
 
 | Start | Time to ready |
 |---|---|
-| Cold, `vllm serve`, default loader | [TBD] |
-| Cold, `vllm serve`, Model Streamer defaults | [TBD] |
-| Cold, `vllm serve`, Model Streamer at concurrency 16 | [TBD] |
-| Cold, Snapshot's example | [TBD] |
-| Restored by Snapshot, first restore | [TBD] |
-| Restored by Snapshot, next two restores | [TBD] |
+| Cold, `vllm serve`, default loader | 149 s |
+| Cold, `vllm serve`, Model Streamer defaults | 149 s |
+| Cold, `vllm serve`, Model Streamer at concurrency 16 | 149 s |
+| Cold, Snapshot's example | 150 s |
+| Restored by Snapshot, first restore | 23 s |
+| Restored by Snapshot, next two restores | 23 s each |
 
-![Seconds from pod creation to ready for Qwen3-8B on one L4: a cold vllm serve spent 18 s loading weights, 69 s compiling and capturing CUDA graphs, and 63 s starting the pod, container and process; a Snapshot restore took 19 s plus 4 s of pod start](/blog/fast-engine-startup/startup.svg)
+![Qwen3-8B on one L4: a cold vllm serve and a Snapshot restore, timed by phase](/blog/fast-engine-startup/startup.svg)
 
-Capturing the checkpoint took [TBD: capture time], including a cold start of
-the engine. The checkpoint used [TBD: size] of storage.
+The engine's own logs show where the cold start goes. Loading the weights took
+about 18 seconds with either loader, and at either streamer concurrency. Compiling the model,
+capturing CUDA graphs and sizing the KV cache took 69 seconds, and starting
+the pod, container and Python process took most of the rest. A restore skips
+all of that. Streaming the weights faster didn't move the total here.
+
+Capturing the checkpoint took 202 seconds, including a cold start of
+the engine. The checkpoint used 19 GB of storage.
 
 These numbers come from one GPU, one model and one storage system, and yours
 will differ. NVIDIA publishes
@@ -171,12 +177,15 @@ pod and its node against what the checkpoint recorded. A platform that runs
 Snapshot has to make the same decision earlier, when it picks which checkpoint
 a new pod should restore. We filed
 [ai-dynamo/snapshot#1544](https://github.com/ai-dynamo/snapshot/issues/1544)
-to have Snapshot publish that decision as a key, and sent a change [TBD: PR
-link] that adds it. The key covers the pod template and the target node. It has a
+to have Snapshot publish that decision as a key, and sent a change [ai-dynamo/snapshot#1547](https://github.com/ai-dynamo/snapshot/pull/1547)
+that adds it. The key covers the pod template and the target node. It has a
 version number, so Modelplane, Run:ai and Dynamo can match pods with Snapshot's own
 rules and notice when the rules change. It refuses inputs it can't judge, such
 as a CPU flag spelled the way Node Feature Discovery labels it, so two nodes
-Snapshot would tell apart never share a key. [TBD: live check result.]
+Snapshot would tell apart never share a key. We checked it against our real
+checkpoint on the L4 node. It caught a restore template that had dropped the
+capture's arguments, and found that Kubernetes labels and the GPU driver spell
+the L4's name differently, which we fixed before sending it.
 
 ## What's next
 
