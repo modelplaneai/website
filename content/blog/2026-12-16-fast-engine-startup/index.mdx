@@ -25,11 +25,13 @@ from scratch. Restored from a checkpoint, it served in [TBD: restore time].
 
 ## What we measured
 
-We ran vLLM with Qwen3-8B on an EKS node with one L4 GPU, with the model and
-the checkpoints on EFS. We timed each pod from creation until it answered its
-first request:
+We ran vLLM 0.31.0 with Qwen3-8B on an EKS node with one L4 GPU and 64 GiB of
+memory, with the model and the checkpoints on EFS. For the restores we used
+Snapshot's own vLLM example, which prepares the engine before the checkpoint
+and resumes it after. We cleared the node's file cache before every run, and
+timed each pod from creation until it was ready to serve:
 
-| How the Engine Started | Time to First Response |
+| How the Engine Started | Time to Ready |
 |---|---|
 | Cold, vLLM's default loader | [TBD] |
 | Cold, Model Streamer | [TBD] |
