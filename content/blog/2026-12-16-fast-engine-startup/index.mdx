@@ -167,17 +167,22 @@ real bucket caught one the throttled server missed.
 
 ### A restore key for Snapshot
 
-Snapshot decides whether a pod can restore from a checkpoint by comparing the
-pod and its node with what the checkpoint recorded. A platform has to make the
-same decision earlier, when it picks a checkpoint for a new pod. We filed
-[ai-dynamo/snapshot#1544](https://github.com/ai-dynamo/snapshot/issues/1544)
-to have Snapshot publish that decision as a key, and sent a change that adds it
-([ai-dynamo/snapshot#1547](https://github.com/ai-dynamo/snapshot/pull/1547)).
+Snapshot checks whether a pod can restore from a checkpoint only once the pod
+is running on a node. If the node's GPU, driver or kernel doesn't match, the
+restore fails and the pod exits. It doesn't fall back to a cold start. So a
+platform has to pick a matching checkpoint and node before it creates the pod,
+and today that means copying Snapshot's compatibility rules and keeping the
+copy in step as they change. A platform that gets it wrong wastes a restore,
+and its pods can fail in a loop.
 
-The key covers the pod template and the target node. It's versioned, so
-Modelplane, Run:ai and Dynamo can match pods by Snapshot's own rules and notice
-when they change. It refuses inputs it can't judge, such as a CPU flag spelled
-the way Node Feature Discovery labels it, so two nodes Snapshot would tell apart
+We filed
+[ai-dynamo/snapshot#1544](https://github.com/ai-dynamo/snapshot/issues/1544)
+to have Snapshot publish its decision as a key, and sent a change that adds it
+([ai-dynamo/snapshot#1547](https://github.com/ai-dynamo/snapshot/pull/1547)).
+A platform computes the key for a pod template and a node, and the pod can
+restore there if the key matches the checkpoint's. The key includes a version, so
+Modelplane, Run:ai and Dynamo can follow Snapshot's own rules without copying
+them. It refuses inputs it can't judge, so two nodes Snapshot would tell apart
 never share a key. Against our real checkpoint, it caught a restore template
 that had dropped the capture's arguments, and found that Kubernetes labels and
 the GPU driver spell the L4's name differently. We fixed that before sending.
