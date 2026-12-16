@@ -96,14 +96,13 @@ took one and a half to eighteen and a half minutes. Those time the engine
 process alone, so they leave out pod scheduling and container startup, which
 our numbers include.
 
-## What we're proposing for Modelplane
+## How Modelplane will use Snapshot
 
 Modelplane already knows each engine's pod template, which GPUs it runs on and
 when its pods become ready, so it can make those choices.
 
-An engine opts in by naming three of its own requests, which prepare it, report
-when it's prepared, and resume it after a restore. With vLLM 0.35 they're the
-routes we used:
+In our design, an engine opts in by naming three of its own requests. They
+prepare it, report when it's prepared, and resume it after a restore:
 
 ```yaml
 checkpoint:
@@ -114,6 +113,13 @@ checkpoint:
   resume:
     httpPost: {path: /checkpoint/restore, port: 8000}
 ```
+
+The 110 and 22 second runs above used exactly this. We wrote the Snapshot
+resources Modelplane would generate from those three requests: a capture pod
+with a small sidecar that sends `prepare`, and restore pods that send `resume`.
+Snapshot accepted them unchanged, captured on the first try, and all three
+restored pods answered the OpenAI API. Nothing in them is specific to vLLM, so
+any engine that serves the three requests can opt in.
 
 The engine describes only itself. The cluster says how it takes checkpoints,
 Snapshot for now, so a second method later wouldn't change any engine:
@@ -133,6 +139,13 @@ match the checkpoint. If restores fail, the engine goes back to starting cold,
 and Modelplane doesn't capture it again until the engine or its nodes change. A
 deployment that opts in runs unchanged on a cluster without Snapshot.
 
+That lifecycle has to hold up through node upgrades, crashes and failed
+restores, so we modeled it in TLA+ and checked it with TLC across 2.6 million
+states. Restores only ran on nodes that matched their checkpoint, a failed
+checkpoint never looped, and once node upgrades stopped, every pod eventually
+served, restored or cold. With one of those rules removed, TLC
+found a failing case within a few dozen steps.
+
 Checkpoints have costs. A capture uses one copy's GPUs for about as long as a
 cold start, and Snapshot stages each checkpoint in the node's memory, so GPU
 nodes need memory to spare. An engine with one copy is down for one restore
@@ -142,7 +155,8 @@ namespace and cluster that captured it. Snapshot also runs a privileged agent
 on every GPU node. vLLM's checkpoint routes have no authentication yet, so
 Modelplane's gateways don't forward them.
 
-The design is a draft, and we'd like feedback on it. It's in
+Modelplane doesn't generate these resources yet. Building that is next. The
+design is a draft, and we'd like feedback on it in
 [modelplane#747](https://github.com/modelplaneai/modelplane/pull/747).
 
 ## What we fixed upstream
