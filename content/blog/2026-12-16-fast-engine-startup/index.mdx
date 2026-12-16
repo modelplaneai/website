@@ -158,7 +158,9 @@ its configs, tokenizer and weight index. vLLM calls it before streaming the
 weights. It downloaded one object at a time, so a repository with many small
 files paid one round trip after another
 ([dsx-ai-factory/model-streamer#478](https://github.com/dsx-ai-factory/model-streamer/issues/478)).
-Our change [TBD: PR link] runs every object through one shared transfer
+Our change
+([dsx-ai-factory/model-streamer#520](https://github.com/dsx-ai-factory/model-streamer/pull/520))
+runs every object through one shared transfer
 manager, so small files download together and a large file still gets every
 connection. An error or Ctrl-C still stops the download at once.
 
@@ -169,9 +171,13 @@ each:
 |---|---|---|
 | Qwen3-8B's 8 small files (16 MB) | 0.62 to 0.70 s | 0.35 to 0.37 s |
 | All of Qwen3-8B (48 files, 16.4 GB) | 39 to 44 s | 36 to 41 s |
-| All of Qwen3-8B, [TBD: threads] threads | | [TBD] |
 
 ![Model Streamer pull_files from S3, before and after: 8 small files went from 0.63 s to 0.35 s, and the whole 16.4 GB model stayed at about 40 s](/blog/fast-engine-startup/s3-pull.svg)
+
+vLLM calls `pull_files` only for those small files, and streams the weights
+through Model Streamer's native reader. The whole-model download stayed at
+about the same speed. Raising the thread count to 32 or 64 made it slightly
+slower on this 8-vCPU node. The change keeps the default of 10 threads.
 
 Our first version split the threads between files up front, and on the real
 bucket it made the whole-model download almost twice as slow. A test against
