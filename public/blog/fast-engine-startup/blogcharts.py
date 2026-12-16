@@ -10,7 +10,7 @@ Startup phases come from the engine logs of each run:
   cold:    "Model loading took ... seconds" (weights), "init engine ... took ... s"
            (torch.compile, CUDA graphs and KV cache), and creation to Ready for the total
   restore: Snapshot's restore proxy, from "Waiting for restore" to "Restore complete"
-S3 times are medians of three runs on an m6in.2xlarge in us-east-1, written to memory.
+S3 times are medians of three runs (ranges in the post) on an m6in.2xlarge in us-east-1, written to memory.
 """
 import sys
 from pathlib import Path
@@ -23,12 +23,12 @@ FONT = 'font-family="Inter, system-ui, -apple-system, sans-serif"'
 # (label, total seconds, [(phase, seconds, color)]); the phases before the last fill
 # in from the logs, and the last one is whatever remains of the total.
 STARTUP = [
-    ("vLLM 0.35, cold", 110, [("Load weights", 15.8, BLUE),
-                              ("Compile, CUDA graphs, KV cache", 43.1, ORANGE)]),
-    ("vLLM 0.35, restored", 22, [("Restore from checkpoint", 18.4, AQUA)]),
-    ("vLLM 0.31, cold", 149, [("Load weights", 17.6, BLUE),
-                              ("Compile, CUDA graphs, KV cache", 68.8, ORANGE)]),
-    ("vLLM 0.31, restored", 23, [("Restore from checkpoint", 18.6, AQUA)]),
+    ("vLLM 0.35 serve, cold", 110, [("Load weights", 15.8, BLUE),
+                                    ("Compile, CUDA graphs, KV cache", 43.1, ORANGE)]),
+    ("vLLM 0.35 serve, restored", 21, [("Restore from checkpoint", 18.4, AQUA)]),
+    ("vLLM 0.31 example, cold", 150, [("Load weights", 19.1, BLUE),
+                                      ("Compile, CUDA graphs, KV cache", 70.2, ORANGE)]),
+    ("vLLM 0.31 example, restored", 23, [("Restore from checkpoint", 18.6, AQUA)]),
 ]
 OTHER = ("Pod, container, imports and API server", GREY)
 
@@ -66,8 +66,8 @@ def startup(out):
     plot_h = len(groups) * (2 * bh + pair_gap) + (len(groups) - 1) * group_gap
     h = top + plot_h + 58
     o = svg_open(w, h)
-    o.append(f'<text x="24" y="36" fill="{INK}" font-size="19" font-weight="700">Restored from a checkpoint, vLLM was ready about 5× sooner</text>')
-    o.append(f'<text x="24" y="60" fill="{INK2}" font-size="13">Qwen3-8B on one NVIDIA L4. Seconds from pod creation to ready, split by what the engine spent them on.</text>')
+    o.append(f'<text x="24" y="36" fill="{INK}" font-size="19" font-weight="700">Restored from a checkpoint, vLLM was ready 5.2× sooner</text>')
+    o.append(f'<text x="24" y="60" fill="{INK2}" font-size="13">Qwen3-8B on one NVIDIA L4, seconds from pod creation to Ready. Cold: one run. Restored: median of three.</text>')
     # legend, one row
     names = {}
     for _, total, phases in STARTUP:
@@ -86,6 +86,7 @@ def startup(out):
         o.append(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{top - 6}" y2="{top + plot_h + 6}" stroke="{GRID if s else AXIS}"/>')
         o.append(f'<text x="{x:.1f}" y="{top + plot_h + 26}" text-anchor="middle" fill="{INK2}" font-size="12">{s}</text>')
     o.append(f'<text x="{left + xmax * scale:.1f}" y="{top + plot_h + 44}" text-anchor="end" fill="{INK2}" font-size="12">seconds</text>')
+    o.append(f'<text x="{w - 18}" y="{top - 12}" text-anchor="end" fill="{INK2}" font-size="11.5">cold ÷ restored</text>')
     y = top
     for g in groups:
         ys = []
@@ -122,14 +123,14 @@ def s3pull(out):
     h = top + 2 * bh + 12 + 62
     o = svg_open(w, h)
     o.append(f'<text x="24" y="36" fill="{INK}" font-size="19" font-weight="700">Model Streamer pull_files from S3, before and after the change</text>')
-    o.append(f'<text x="24" y="60" fill="{INK2}" font-size="13">Qwen3-8B from a real bucket, median of three runs. Each panel has its own scale.</text>')
+    o.append(f'<text x="24" y="60" fill="{INK2}" font-size="13">Qwen3-8B from a real bucket. Median of three runs; speedup = before ÷ after. Each panel has its own scale.</text>')
     for i, (label, before, after) in enumerate(S3):
         px = 24 + i * (pw + pgap)
         left, plot = px + 62, pw - 62 - 64
         step = 0.1 if before < 1 else 10
         xmax = step * (int(before / step) + 1)
         scale = plot / xmax
-        faster = f"{before / after:.1f}× faster" if before / after >= 1.5 else f"{(1 - after / before) * 100:.0f}% faster"
+        faster = f"{before / after:.2f}× faster"
         o.append(f'<text x="{px}" y="{top - 16}" fill="{INK}" font-weight="600">{esc(label)}</text>')
         o.append(f'<text x="{px + pw}" y="{top - 16}" text-anchor="end" fill="{GREEN_TEXT}" font-weight="700">{faster}</text>')
         t = 0.0
