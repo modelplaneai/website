@@ -1,5 +1,5 @@
 ---
-title: "Starting Engines Faster with NVIDIA Snapshot and Model Streamer"
+title: "Restoring Inference Engines from Checkpoints with NVIDIA Snapshot"
 description: "On one NVIDIA L4, NVIDIA Snapshot restored vLLM in 22 seconds against a 110 second cold start. Here's how we measured it at NVIDIA's Run:ai open source contributor workshop, and how Modelplane will use it."
 date: "2026-12-16"
 authors:
@@ -14,13 +14,37 @@ draft: true
 pinned: false
 ---
 
-On one NVIDIA L4, an unmodified `vllm serve` got Qwen3-8B ready in 110 seconds
-from a cold start, and in 22 seconds when NVIDIA's Snapshot restored it from a
+On one NVIDIA L4, a stock `vllm serve` got Qwen3-8B ready in 110 seconds from
+a cold start, and in 22 seconds when NVIDIA's Snapshot restored it from a
 checkpoint.
 
 I measured this on December 16 at NVIDIA's Run:ai open source contributor
-workshop in Santa Clara, and worked out how Modelplane should use Snapshot and
-a second NVIDIA project, Run:ai Model Streamer.
+workshop in Santa Clara. I also worked out how Modelplane should use Snapshot,
+and sent fixes to Snapshot and to Run:ai Model Streamer.
+
+## Why startup time matters
+
+A new engine reads the model's weights into GPU memory. Then it compiles the
+model, captures CUDA graphs and sizes its KV cache. Every new pod spends that
+time again, whether a deployment scales out to meet demand or a node fails. The
+slower an engine starts, the longer users wait while it scales out.
+
+Modelplane can stage a model on shared storage in each cluster with a
+ModelCache, so engines don't download it from Hugging Face every time. That
+shortens the download. It doesn't shorten the rest of startup, which on our L4
+took most of the time.
+
+## Two NVIDIA projects
+
+[Snapshot](https://github.com/ai-dynamo/snapshot) checkpoints a running GPU
+pod, including what's in GPU memory, and restores it into a new pod on a node
+with the same GPU, driver and kernel. A restored engine skips loading weights
+and warming up. The platform that runs Snapshot chooses what to checkpoint,
+when, and which pods restore from which checkpoint.
+
+[Run:ai Model Streamer](https://github.com/dsx-ai-factory/model-streamer)
+loads SafeTensors weights with many reads at once and hands tensors to the
+engine as they arrive. vLLM and SGLang support it today.
 
 ## What we measured
 
@@ -29,9 +53,9 @@ model and the checkpoints on EFS. We cleared the node's file cache before every
 run, and timed each pod from its creation until Kubernetes marked it ready.
 
 vLLM 0.35.0 has routes that prepare a running engine for a checkpoint and
-resume it after a restore. We started `vllm serve` with sleep mode on, so those
-routes were there, and had Snapshot checkpoint it through them. The restored
-pods ran the same `vllm serve` command and image:
+resume it after a restore. They're on when sleep mode is on. We started
+`vllm serve` with sleep mode and had Snapshot checkpoint it through those
+routes. The restored pods ran the same command and image:
 
 | Start | Time to ready |
 |---|---|
@@ -50,10 +74,10 @@ the KV cache took 43 seconds. The pod, container, Python imports and API
 server took the remaining 51 seconds. A restore skips all of that work and
 spends 18 seconds reading the engine's memory back from the checkpoint.
 
-We also ran vLLM 0.31.0, which predates the checkpoint routes, so its
-restores went through Snapshot's own vLLM example program. That example
-started cold in 150 seconds and restored in 23. On that version we also tried
-the weight loaders:
+We also ran vLLM 0.31.0, which predates the checkpoint routes. Its restores
+went through Snapshot's own vLLM example program. That example started cold in
+150 seconds and restored in 23. On that version we also tried the weight
+loaders:
 
 | `vllm serve` 0.31.0, cold | Time to ready |
 |---|---|
@@ -71,32 +95,6 @@ across 22 configurations, where restores took 4 to 43 seconds and cold starts
 took one and a half to eighteen and a half minutes. Those time the engine
 process alone, so they leave out pod scheduling and container startup, which
 our numbers include.
-
-## Why startup time matters
-
-A new engine reads the model's weights into GPU memory. Then it sets up CUDA,
-captures CUDA graphs and sizes its KV cache. Every new pod spends that time
-again, whether a deployment scales out to meet demand or a node fails. The
-slower an engine starts, the longer users wait while it scales out.
-
-Modelplane can stage a model on shared storage in each cluster with a
-ModelCache, so engines don't download it from Hugging Face every time. That
-only helps if the engine reads the cache quickly, and it does nothing for the
-rest of startup.
-
-## Two NVIDIA projects
-
-[Model Streamer](https://github.com/dsx-ai-factory/model-streamer) loads
-SafeTensors weights with many reads at once and hands tensors to the engine as
-they arrive. vLLM and SGLang support it today. Its speed depends on more than
-30 settings, and the right ones depend on the storage. Today each team finds
-them by trial and error.
-
-[Snapshot](https://github.com/ai-dynamo/snapshot) checkpoints a running GPU
-pod, including what's in GPU memory, and restores it into a new pod on a node
-with the same GPU, driver and kernel. A restored engine skips loading weights
-and warming up. The platform that runs Snapshot chooses what to checkpoint,
-when, and which pods restore from which checkpoint.
 
 ## What we're proposing for Modelplane
 
@@ -128,11 +126,11 @@ spec:
 
 Modelplane runs one extra copy of the engine, prepares it and has Snapshot
 checkpoint it. Each checkpoint belongs to one deployment, and to nodes with the
-same GPU, driver and kernel. Once it's ready, Modelplane rolls the engine's
-pods, and each new pod restores. From then on, pods created for a scale-out or
-after a node failure restore too, and they run only on nodes that match the
-checkpoint. If restores fail, the engine goes back to starting cold, and
-Modelplane doesn't capture it again until the engine or its nodes change. A
+same GPU, driver and kernel. Once the checkpoint is ready, Modelplane rolls the
+engine's pods, and each new pod restores. From then on, pods created for a
+scale-out or after a node failure restore too, and they run only on nodes that
+match the checkpoint. If restores fail, the engine goes back to starting cold,
+and Modelplane doesn't capture it again until the engine or its nodes change. A
 deployment that opts in runs unchanged on a cluster without Snapshot.
 
 Checkpoints have costs. A capture uses one copy's GPUs for about as long as a
@@ -160,9 +158,9 @@ files paid one round trip after another
 ([dsx-ai-factory/model-streamer#478](https://github.com/dsx-ai-factory/model-streamer/issues/478)).
 Our change
 ([dsx-ai-factory/model-streamer#520](https://github.com/dsx-ai-factory/model-streamer/pull/520))
-runs every object through one shared transfer
-manager, so small files download together and a large file still gets every
-connection. An error or Ctrl-C still stops the download at once.
+runs every object through one shared transfer manager, so small files download
+together and a large file still gets every connection. An error or Ctrl-C still
+stops the download at once.
 
 We measured it against a real S3 bucket from an m6in.2xlarge node, three runs
 each:
@@ -179,10 +177,9 @@ through Model Streamer's native reader. The whole-model download got
 slightly faster. Raising the thread count to 32 or 64 made it slightly
 slower on this 8-vCPU node. The change keeps the default of 10 threads.
 
-Our first version split the threads between files up front, and on the real
-bucket it made the whole-model download almost twice as slow. A test against
-a throttled S3 server caught the cause, and we measured every version on real
-S3 before sending it.
+Every version of the change ran against the real bucket before we sent it.
+A throttled local S3 server found problems the unit tests couldn't, and the
+real bucket found one the throttled server couldn't.
 
 ### Snapshot: a published restore key
 
@@ -191,22 +188,22 @@ pod and its node against what the checkpoint recorded. A platform that runs
 Snapshot has to make the same decision earlier, when it picks which checkpoint
 a new pod should restore. We filed
 [ai-dynamo/snapshot#1544](https://github.com/ai-dynamo/snapshot/issues/1544)
-to have Snapshot publish that decision as a key, and sent a change [ai-dynamo/snapshot#1547](https://github.com/ai-dynamo/snapshot/pull/1547)
-that adds it. The key covers the pod template and the target node. It has a
-version number, so Modelplane, Run:ai and Dynamo can match pods with Snapshot's own
-rules and notice when the rules change. It refuses inputs it can't judge, such
-as a CPU flag spelled the way Node Feature Discovery labels it, so two nodes
-Snapshot would tell apart never share a key. We checked it against our real
-checkpoint on the L4 node. It caught a restore template that had dropped the
-capture's arguments, and found that Kubernetes labels and the GPU driver spell
-the L4's name differently, which we fixed before sending it.
+to have Snapshot publish that decision as a key, and sent a change that adds
+it ([ai-dynamo/snapshot#1547](https://github.com/ai-dynamo/snapshot/pull/1547)).
+The key covers the pod template and the target node. It has a version number,
+so Modelplane, Run:ai and Dynamo can match pods with Snapshot's own rules and
+notice when the rules change. It refuses inputs it can't judge, such as a CPU
+flag spelled the way Node Feature Discovery labels it, so two nodes Snapshot
+would tell apart never share a key. We checked it against our real checkpoint
+on the L4 node. It caught a restore template that had dropped the capture's
+arguments, and found that Kubernetes labels and the GPU driver spell the L4's
+name differently, which we fixed before sending it.
 
 ## What's next
 
 We're starting with single-node engines, which Snapshot restores today.
 Multi-node engines, and sharing checkpoints across clusters, will follow as
-Snapshot adds them. We'll also measure Model Streamer settings on Filestore
-and other storage with its own benchmark tools.
+Snapshot adds them.
 
 Thanks to the NVIDIA team for hosting the workshop and for opening up these
 projects. Both are Apache-2.0, and both welcome contributions.
