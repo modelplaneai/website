@@ -189,15 +189,48 @@ spellings as the same GPU.
 ### GPU shares in KAI Scheduler
 
 [KAI Scheduler](https://github.com/kai-scheduler/KAI-Scheduler) is the
-Kubernetes scheduler NVIDIA open sourced from Run:ai. It counted every GPU a pod
-claimed through DRA as a whole GPU that had to be idle, so a second share never
-fit on a GPU that already held one
+Kubernetes scheduler NVIDIA open sourced from Run:ai. Nic gave two pods a DRA
+claim for 8 GiB of one GPU's memory, using consumable capacity
+([KEP-5075](https://kep.k8s.io/5075)):
+
+```yaml
+apiVersion: resource.k8s.io/v1
+kind: ResourceClaimTemplate
+metadata:
+  name: gpu-8gi
+spec:
+  spec:
+    devices:
+      requests:
+      - name: gpu
+        exactly:
+          deviceClassName: gpu.nvidia.com
+          capacity:
+            requests:
+              memory: 8Gi
+```
+
+He ran them on a node with one L4, which NVIDIA's DRA driver publishes with
+23034 MiB of memory capacity and multiple allocations allowed:
+
+| Scheduler | First pod | Second pod |
+|---|---|---|
+| kube-scheduler | Running on the L4 | Running on the same L4 |
+| KAI, with `DRAConsumableCapacity` on | Running on the L4 | Pending |
+
+KAI's check of whether a pod fits a node counted each claim as a whole GPU
+that had to be idle. Once the first share was running, the node had no idle
+GPU, so KAI rejected it for the second share before DRA's allocator, which KAI
+already runs, could see that the L4 had room
 ([kai-scheduler/KAI-Scheduler#3042](https://github.com/kai-scheduler/KAI-Scheduler/issues/3042)).
+
 Nic's change
 ([kai-scheduler/KAI-Scheduler#3043](https://github.com/kai-scheduler/KAI-Scheduler/pull/3043))
-leaves the choice of device for a share to the DRA allocator, which KAI already
-runs and which knows how much of each GPU is free. KAI still charges a share as
-a whole GPU against its queue's quota, which is a separate fix.
+leaves shares to that allocator, since only it knows which device a share gets
+and how much capacity the device has left. A pod no longer needs idle GPUs for
+the shares it requests, though the node must still have that many GPUs. KAI
+checks whole GPU requests as before. Queue and fair-share accounting still
+charge a share as a whole GPU, which is a separate fix.
 
 ## What we took home to Modelplane
 
