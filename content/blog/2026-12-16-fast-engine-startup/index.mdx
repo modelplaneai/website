@@ -147,7 +147,7 @@ key, err := compat.RestoreKey(&capturePod.Spec, "main", compat.Target{
         Devices:       []compat.GPUDevice{{ProductName: "NVIDIA L4"}},
     },
 })
-// key == "v1-7f8ee00a3758f983738a4dbfdb865ea4"
+// key == "v1-556051695738139cf63726aaa4fe9af3"
 ```
 
 Running it against that checkpoint caught two problems. First, the restore pod
@@ -166,7 +166,7 @@ env:                                         env:
 Those restores still worked, because a restored process keeps the arguments and
 environment from its capture. But the pod spec no longer said what the pod ran,
 and a later edit to it wouldn't have taken effect. The key treats that as a
-mismatch. The restore template's key was `v1-46e622428b6cd944a9e23c53afc212a3`,
+mismatch. The restore template's key was `v1-43f5255475707942d9d94ba361e50fe1`,
 and with the arguments and variables copied back it matched the capture's.
 
 Second, the same L4 came out with two keys. Kubernetes node labels name it
