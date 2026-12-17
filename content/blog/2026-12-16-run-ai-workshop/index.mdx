@@ -133,78 +133,36 @@ it.
 
 A checkpoint restores only on a node like the one that captured it, with the
 same GPU model, driver, kernel and CPU features, and only from the same
-container image. Snapshot checks this after the pod has started on a node. If
-they don't match, the restore fails and the pod exits, and it doesn't fall back
-to a cold start. So the platform has to choose a matching node before it creates
-the pod. Run:ai and NVIDIA's Dynamo operator each compute their own key for
-this today, and each reads its own set of fields. Modelplane would have written
-a third.
+container image. Snapshot checks this once the pod is running, and if the check
+fails, the pod exits without falling back to a cold start. So a platform has to
+pick a matching node before it creates the pod. Run:ai and NVIDIA's Dynamo
+operator each compute their own key for this today, from different fields, and
+Modelplane would have written a third.
 
 We filed
-[ai-dynamo/snapshot#1544](https://github.com/ai-dynamo/snapshot/issues/1544)
-and sent [ai-dynamo/snapshot#1547](https://github.com/ai-dynamo/snapshot/pull/1547),
-which adds one function to Snapshot. Given a pod template and a node, it returns
-a short string, the restore key. A platform stores the key with each checkpoint
-and places a new pod only on nodes where its key matches.
+[ai-dynamo/snapshot#1544](https://github.com/ai-dynamo/snapshot/issues/1544) and
+sent [ai-dynamo/snapshot#1547](https://github.com/ai-dynamo/snapshot/pull/1547),
+which moves that key into Snapshot. Given a pod template and a node, it returns
+a short versioned string, such as `v1-556051695738139cf63726aaa4fe9af3` for our
+L4 capture. A platform stores the key with each checkpoint and places pods only
+on nodes where it matches. Snapshot defines what a restore depends on, so it's
+the right project to decide which fields the key reads. A wrong match costs a
+failed pod, and a missed one costs only a cold start. The function returns an
+error for any input it can't read reliably.
 
-The function belongs in Snapshot because the fields are easy to get wrong. A key
-that leaves out a field the restore depends on lets a pod restore from a
-checkpoint that doesn't match it. One that reads too much sends pods to cold
-starts they didn't need. Snapshot defines what a restore depends on, so it can
-say which fields matter, and it reads them the way its own checks do. A CPU
-limit of `8` and one of `8000m` give the same key.
+Trying it on our checkpoints caught two problems. A restore template from an
+earlier run had dropped the capture's arguments and environment. Those restores
+still worked, since a restored process keeps its original arguments and
+environment, but the key flagged the mismatch. And Kubernetes labels and the
+NVIDIA driver spell the L4's name differently, which gave one GPU two keys until
+we fixed it.
 
-A platform needs its answer before the pod exists, which is too early for the
-check Snapshot runs at restore, and it creates many pods from one template. A
-string it computes once and compares is cheap at that scale, and at `v1-` and 32
-hex digits it fits in a Kubernetes label.
-
-The key starts with a version. When Snapshot's rules change, the version
-changes too, and old keys stop matching instead of matching wrongly.
-
-A missed match costs a cold start, but a wrong match costs a pod that fails
-without falling back. So when the function gets an input it can't read reliably,
-such as a CPU feature in an unknown spelling, it returns an error instead of a
-key.
-
-Here's the key for the pod that captured our L4 checkpoint, computed from its
-pod spec and the node it ran on:
-
-```go
-key, err := compat.RestoreKey(&capturePod.Spec, "main", compat.Target{
-    CPUArch:       "amd64",
-    KernelVersion: "6.12.120-145.218.amzn2023.x86_64",
-    CPUFeatures:   cpuFlags, // from /proc/cpuinfo, such as avx2
-    GPU: compat.GPUInfo{
-        DriverVersion: "580.196.11",
-        Devices:       []compat.GPUDevice{{ProductName: "NVIDIA L4"}},
-    },
-})
-// key == "v1-556051695738139cf63726aaa4fe9af3"
-```
-
-Running it against our checkpoints caught two problems. First, an earlier run
-used Snapshot's example vLLM program, and our restore pod template for it had
-dropped the capture's arguments and its `VLLM_*` and `HF_*` variables. Those
-restores still worked, because a restored process keeps the arguments and
-environment from its capture. But the pod spec no longer said what the pod ran,
-and a later edit to it wouldn't have taken effect. The key treats that as a
-mismatch: the template's key was `v1-43f5255475707942d9d94ba361e50fe1`, and with
-the arguments and variables copied back it matched the capture's.
-
-Second, the same L4 came out with two keys. Kubernetes node labels name it
-`NVIDIA-L4`, and the NVIDIA driver names it `NVIDIA L4`, so a platform reading
-labels and an agent reading the driver disagreed. The change now treats the two
-spellings as the same GPU.
-
-Using the key on a real checkpoint also showed us two things we'd change next.
-First, a platform reads nodes through their labels, but the key takes CPU flags
-as `/proc/cpuinfo` spells them, which only something on the node can read.
-Snapshot already runs an agent on every GPU node. If that agent published each
-node's half of the key as a label, a platform could restore with a plain node
-selector. Second, a mismatch only says that two keys differ. We found the
-dropped arguments by recomputing the key with one field changed at a time, and a
-way to list what the key read would make that quicker.
+It also showed what we'd change next. A platform reads nodes through their
+labels, but the key takes CPU flags as `/proc/cpuinfo` spells them. Snapshot
+already runs an agent on every GPU node, and if that agent labelled each node
+with its half of the key, a platform could restore with a plain node selector.
+We've suggested that on
+[ai-dynamo/snapshot#1544](https://github.com/ai-dynamo/snapshot/issues/1544).
 
 ### GPU shares in KAI Scheduler
 
@@ -301,9 +259,11 @@ routes have no authentication yet, so Modelplane's gateways don't forward them.
 
 We're starting with single-node engines, which Snapshot restores today.
 Multi-node engines, and sharing checkpoints across clusters, will follow as
-Snapshot adds them. Modelplane doesn't generate these resources yet. That's
-next, and we'd like feedback on the draft design in
-[modelplane#747](https://github.com/modelplaneai/modelplane/pull/747).
+Snapshot adds them. Modelplane doesn't generate these resources yet. We've filed
+[modelplane#748](https://github.com/modelplaneai/modelplane/issues/748) to build
+it, with the design in
+[modelplane#747](https://github.com/modelplaneai/modelplane/pull/747) as a proof
+of concept, and we'd like feedback on both.
 
 Each of our fixes is a pull request to an NVIDIA project. Once they merge, any
 platform that runs these projects gets them, Modelplane included. Thanks to the

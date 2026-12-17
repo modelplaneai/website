@@ -15,9 +15,11 @@ S3 times are medians of three runs (ranges in the post) on an m6in.2xlarge in us
 import sys
 from pathlib import Path
 
-INK, INK2, GRID, AXIS, BG = "#191919", "#666666", "#e7e7e7", "#c2c2c2", "#ffffff"
-BLUE, ORANGE, AQUA, GREY, LIGHT = "#257de0", "#f47230", "#00b894", "#c9c9c9", "#e3e3e3"
-GREEN_TEXT = "#006c10"
+# Colors for the site's dark theme (background #001D2F); the three data colors
+# pass the dataviz validator against that background.
+INK, INK2, GRID, AXIS, BG = "#ffffff", "#B0AFCC", "#163246", "#2C5067", "#001D2F"
+BLUE, ORANGE, AQUA, GREY, LIGHT = "#338ced", "#e76624", "#00a888", "#5f7a8f", "#3a5568"
+GREEN_TEXT = "#53c556"
 FONT = 'font-family="Inter, system-ui, -apple-system, sans-serif"'
 
 # (label, total seconds, [(phase, seconds, color)]); the phases before the last fill
