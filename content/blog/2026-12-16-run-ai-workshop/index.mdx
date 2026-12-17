@@ -28,17 +28,23 @@ Modelplane. On one NVIDIA L4, a stock `vllm serve` got Qwen3-8B ready in 110
 seconds from a cold start, and in 21 seconds when NVIDIA's Snapshot restored it
 from a checkpoint. This post walks through the day.
 
-## The problem we brought
+## The problems we brought
 
 Modelplane is a control plane that operates AI inference across a fleet of GPU
 clusters. It scales each model's engines out as demand grows and replaces them
-when nodes fail, and every new engine starts cold.
+when nodes fail. Both of our problems come from running engines on GPUs at that
+scale.
 
-A cold engine reads its weights into GPU memory, compiles the model, captures
-CUDA graphs and sizes its KV cache before it serves a request. Users wait for
-all of that during a scale-out. A Modelplane ModelCache stages the model on
-shared storage in each cluster, which saves the Hugging Face download but none
-of the rest.
+Mine was the cold start. Before a new engine serves a request, it loads its
+weights into GPU memory and warms up: compiling the model, capturing CUDA graphs
+and sizing its KV cache. Users wait for all of it during a scale-out. A Modelplane
+ModelCache stages the model on shared storage in each cluster, which saves the
+Hugging Face download but none of the rest.
+
+Nic's was GPU sharing. Modelplane asks for GPUs through Kubernetes Dynamic
+Resource Allocation (DRA), which lets a pod claim a share of a GPU, so a small
+model doesn't have to hold a whole one. That only helps if the scheduler will
+put a second share on a GPU that already holds one.
 
 ## The projects we worked with
 
@@ -183,11 +189,9 @@ spellings as the same GPU.
 ### GPU shares in KAI Scheduler
 
 [KAI Scheduler](https://github.com/kai-scheduler/KAI-Scheduler) is the
-Kubernetes scheduler NVIDIA open sourced from Run:ai. With Dynamic Resource
-Allocation (DRA), a pod can claim a share of a GPU's capacity, and a small
-model doesn't need a whole GPU. KAI counted every GPU a pod claimed as a whole
-GPU that had to be idle, so a second share never fit on a GPU that already
-held one
+Kubernetes scheduler NVIDIA open sourced from Run:ai. It counted every GPU a pod
+claimed through DRA as a whole GPU that had to be idle, so a second share never
+fit on a GPU that already held one
 ([kai-scheduler/KAI-Scheduler#3042](https://github.com/kai-scheduler/KAI-Scheduler/issues/3042)).
 Nic's change
 ([kai-scheduler/KAI-Scheduler#3043](https://github.com/kai-scheduler/KAI-Scheduler/pull/3043))
