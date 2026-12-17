@@ -168,23 +168,13 @@ key, err := compat.RestoreKey(&capturePod.Spec, "main", compat.Target{
 ```
 
 Running it against our checkpoints caught two problems. First, an earlier run
-used Snapshot's example vLLM program, and our restore pod template for it left
-out part of the capture's container:
-
-```yaml
-# Capture pod                                # Restore pod, as we first wrote it
-command: [python3, /snapshot-app/app.py]     command: [python3, /snapshot-app/app.py]
-args: ['{"model": "/hf-cache/Qwen3-8B"}']    # args missing
-env:                                         env:
-- {name: VLLM_MAX_MODEL_LEN, value: "4096"}  # VLLM_* and HF_* variables missing
-# Omitted for brevity
-```
-
-Those restores still worked, because a restored process keeps the arguments and
+used Snapshot's example vLLM program, and our restore pod template for it had
+dropped the capture's arguments and its `VLLM_*` and `HF_*` variables. Those
+restores still worked, because a restored process keeps the arguments and
 environment from its capture. But the pod spec no longer said what the pod ran,
 and a later edit to it wouldn't have taken effect. The key treats that as a
-mismatch. The restore template's key was `v1-43f5255475707942d9d94ba361e50fe1`,
-and with the arguments and variables copied back it matched the capture's.
+mismatch: the template's key was `v1-43f5255475707942d9d94ba361e50fe1`, and with
+the arguments and variables copied back it matched the capture's.
 
 Second, the same L4 came out with two keys. Kubernetes node labels name it
 `NVIDIA-L4`, and the NVIDIA driver names it `NVIDIA L4`, so a platform reading
