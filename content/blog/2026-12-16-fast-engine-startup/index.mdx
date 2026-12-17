@@ -1,6 +1,6 @@
 ---
-title: "Restoring Inference Engines from Checkpoints with NVIDIA Snapshot"
-description: "On one NVIDIA L4, NVIDIA Snapshot restored vLLM in 22 seconds against a 110 second cold start. Here's how we measured it and how Modelplane will use it."
+title: "A Day at NVIDIA's Run:ai Open Source Workshop"
+description: "We spent a day with NVIDIA's Run:ai open source projects. A Snapshot checkpoint got vLLM ready in 21 seconds instead of 110, and we sent fixes to Snapshot, Model Streamer and KAI Scheduler."
 date: "2026-12-16"
 authors:
   - name: "Dennis Ramdass"
@@ -14,15 +14,15 @@ draft: true
 pinned: false
 ---
 
-On one NVIDIA L4, a stock `vllm serve` got Qwen3-8B ready in 110 seconds from
-a cold start, and in 21 seconds when NVIDIA's Snapshot restored it from a
-checkpoint.
+On December 16, Nic Cope and I spent the day at NVIDIA's Run:ai open source
+contributor workshop in Santa Clara. We brought one problem from Modelplane, how
+long inference engines take to start, and worked on it with NVIDIA's open
+source projects and the people who maintain them.
 
-I measured this on December 16 at NVIDIA's Run:ai open source contributor
-workshop in Santa Clara, where Nic Cope and I worked on NVIDIA's projects for
-Modelplane. This post starts with the problem Modelplane brought
-there and the two NVIDIA projects we worked on. Then come our measurements, the
-fixes we sent upstream, and how Modelplane will use Snapshot.
+By the end of the day we had a benchmark, a design and three fixes sent
+upstream. On one NVIDIA L4, a stock `vllm serve` got Qwen3-8B ready in 110
+seconds from a cold start, and in 21 seconds when NVIDIA's Snapshot restored it
+from a checkpoint.
 
 ## Modelplane and the cold start problem
 
@@ -247,5 +247,6 @@ Snapshot adds them. Modelplane doesn't generate these resources yet. That's
 next, and we'd like feedback on the draft design in
 [modelplane#747](https://github.com/modelplaneai/modelplane/pull/747).
 
-Thanks to the NVIDIA team for hosting the workshop and opening up these
-projects. All three are Apache-2.0 and welcome contributions.
+Thanks to the NVIDIA and Run:ai teams for hosting the workshop, opening up these
+projects and talking through our changes with us. All three projects are
+Apache-2.0 and welcome contributions.
