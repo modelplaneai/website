@@ -136,20 +136,36 @@ same GPU model, driver, kernel and CPU features, and only from the same
 container image. Snapshot checks this after the pod has started on a node. If
 they don't match, the restore fails and the pod exits, and it doesn't fall back
 to a cold start. So the platform has to choose a matching node before it creates
-the pod. Today that means writing its own copy of Snapshot's matching rules and
-updating it whenever Snapshot changes them.
+the pod. Run:ai and NVIDIA's Dynamo operator each compute their own key for
+this today, and each reads its own set of fields. Modelplane would have written
+a third.
 
 We filed
 [ai-dynamo/snapshot#1544](https://github.com/ai-dynamo/snapshot/issues/1544)
 and sent [ai-dynamo/snapshot#1547](https://github.com/ai-dynamo/snapshot/pull/1547),
-which exports those rules as one function. Given a pod template and a node, it
-returns a short string, the restore key. When a new pod's key matches a
-checkpoint's, Snapshot accepts the restore. A platform stores the key with each
-checkpoint and places a new pod only on nodes where the keys match. The key
-starts with a version, so when Snapshot's rules change, old keys stop matching
-instead of matching wrongly. When the function gets an input it doesn't
-recognize, such as a CPU feature in an unknown spelling, it returns an error
-instead of a key.
+which adds one function to Snapshot. Given a pod template and a node, it returns
+a short string, the restore key. A platform stores the key with each checkpoint
+and places a new pod only on nodes where its key matches.
+
+The function belongs in Snapshot because the fields are easy to get wrong. A key
+that leaves out a field the restore depends on lets a pod restore from a
+checkpoint that doesn't match it. One that reads too much sends pods to cold
+starts they didn't need. Snapshot defines what a restore depends on, so it can
+say which fields matter, and it reads them the way its own checks do. A CPU
+limit of `8` and one of `8000m` give the same key.
+
+A platform needs its answer before the pod exists, which is too early for the
+check Snapshot runs at restore, and it creates many pods from one template. A
+string it computes once and compares is cheap at that scale, and at `v1-` and 32
+hex digits it fits in a Kubernetes label.
+
+The key starts with a version. When Snapshot's rules change, the version
+changes too, and old keys stop matching instead of matching wrongly.
+
+A missed match costs a cold start, but a wrong match costs a pod that fails
+without falling back. So when the function gets an input it can't read reliably,
+such as a CPU feature in an unknown spelling, it returns an error instead of a
+key.
 
 Here's the key for the pod that captured our L4 checkpoint, computed from its
 pod spec and the node it ran on:
@@ -180,6 +196,15 @@ Second, the same L4 came out with two keys. Kubernetes node labels name it
 `NVIDIA-L4`, and the NVIDIA driver names it `NVIDIA L4`, so a platform reading
 labels and an agent reading the driver disagreed. The change now treats the two
 spellings as the same GPU.
+
+Using the key on a real checkpoint also showed us two things we'd change next.
+First, a platform reads nodes through their labels, but the key takes CPU flags
+as `/proc/cpuinfo` spells them, which only something on the node can read.
+Snapshot already runs an agent on every GPU node. If that agent published each
+node's half of the key as a label, a platform could restore with a plain node
+selector. Second, a mismatch only says that two keys differ. We found the
+dropped arguments by recomputing the key with one field changed at a time, and a
+way to list what the key read would make that quicker.
 
 ### GPU shares in KAI Scheduler
 
