@@ -19,7 +19,8 @@ a cold start, and in 21 seconds when NVIDIA's Snapshot restored it from a
 checkpoint.
 
 I measured this on December 16 at NVIDIA's Run:ai open source contributor
-workshop in Santa Clara. This post starts with the problem Modelplane brought
+workshop in Santa Clara, where Nic Cope and I worked on NVIDIA's projects for
+Modelplane. This post starts with the problem Modelplane brought
 there and the two NVIDIA projects we worked on. Then come our measurements, the
 fixes we sent upstream, and how Modelplane will use Snapshot.
 
@@ -82,7 +83,8 @@ process alone, without the pod scheduling and container startup ours include.
 
 ## What we fixed upstream
 
-We sent a fix to each project.
+We sent a fix to each project, and Nic sent one to a third, NVIDIA's KAI
+Scheduler.
 
 ### Parallel S3 downloads in Model Streamer
 
@@ -174,6 +176,21 @@ Second, the same L4 came out with two keys. Kubernetes node labels name it
 labels and an agent reading the driver disagreed. The change now treats the two
 spellings as the same GPU.
 
+### GPU shares in KAI Scheduler
+
+[KAI Scheduler](https://github.com/kai-scheduler/KAI-Scheduler) is the
+Kubernetes scheduler NVIDIA open sourced from Run:ai. With Dynamic Resource
+Allocation (DRA), a pod can claim a share of a GPU's capacity, and a small
+model doesn't need a whole GPU. KAI counted every GPU a pod claimed as a whole
+GPU that had to be idle, so a second share never fit on a GPU that already
+held one
+([kai-scheduler/KAI-Scheduler#3042](https://github.com/kai-scheduler/KAI-Scheduler/issues/3042)).
+Nic's change
+([kai-scheduler/KAI-Scheduler#3043](https://github.com/kai-scheduler/KAI-Scheduler/pull/3043))
+leaves the choice of device for a share to the DRA allocator, which KAI already
+runs and which knows how much of each GPU is free. KAI still charges a share as
+a whole GPU against its queue's quota, which is a separate fix.
+
 ## Bringing Snapshot to Modelplane
 
 Snapshot leaves the platform to choose what to checkpoint, when, and which pods
@@ -231,4 +248,4 @@ next, and we'd like feedback on the draft design in
 [modelplane#747](https://github.com/modelplaneai/modelplane/pull/747).
 
 Thanks to the NVIDIA team for hosting the workshop and opening up these
-projects. Both are Apache-2.0 and welcome contributions.
+projects. All three are Apache-2.0 and welcome contributions.
