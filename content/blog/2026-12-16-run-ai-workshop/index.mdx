@@ -1,6 +1,6 @@
 ---
 title: "A Day at NVIDIA's Run:ai Open Source Workshop"
-description: "We spent a day with NVIDIA's Run:ai open source projects. A Snapshot checkpoint got vLLM ready in 21 seconds instead of 110, and we sent fixes to Snapshot, Model Streamer and KAI Scheduler."
+description: "Nic Cope and I spent a day on NVIDIA's open source AI infrastructure. On an EKS node with one L4, Snapshot got vLLM ready in 21 seconds instead of 110, and we sent fixes to Snapshot, Model Streamer and KAI Scheduler."
 date: "2026-12-16"
 authors:
   - name: "Dennis Ramdass"
@@ -9,7 +9,7 @@ authors:
     avatar: "/authors/dennis.jpg"
     github: "https://github.com/dennis-upbound"
     bio: "Dennis is a Principal AI Engineer at Upbound and a core maintainer of Modelplane. He's spent the last two decades on cloud infrastructure and, more recently, AI agents, and is now bringing that work to AI inference with Modelplane."
-tags: ["inference", "open source", "nvidia", "startup"]
+tags: ["inference", "open source", "nvidia", "cold start", "gpu sharing"]
 draft: true
 pinned: true
 ---
@@ -24,9 +24,10 @@ how long inference engines take to start. Nic took on a KAI Scheduler bug that
 kept two pods from sharing one GPU.
 
 By the evening we had fixes out to three NVIDIA projects and a draft design for
-Modelplane. On one NVIDIA L4, a stock `vllm serve` got Qwen3-8B ready in 110
-seconds from a cold start, and in 21 seconds when NVIDIA's Snapshot restored it
-from a checkpoint. This post walks through the day.
+Modelplane. On an Amazon EKS node with one NVIDIA L4, a stock `vllm serve` got
+Qwen3-8B ready in 110 seconds from a cold start, and in a median of 21 seconds
+over three restores from a checkpoint with NVIDIA's Snapshot. This post walks
+through the day.
 
 ## The problems we brought
 
@@ -49,12 +50,11 @@ put a second share on a GPU that already holds one.
 ## The projects we worked with
 
 NVIDIA maintains two open source projects that attack the cold start from
-different ends, and the day was a chance to try both with their maintainers
-nearby.
+different ends.
 
 [Snapshot](https://github.com/ai-dynamo/snapshot) skips the cold start. It
 checkpoints a running GPU pod, GPU memory included, and restores it into a new
-pod on a node with the same GPU, driver and kernel.
+pod on a node with the same GPU model, driver, kernel and CPU.
 
 [Run:ai Model Streamer](https://github.com/dsx-ai-factory/model-streamer)
 shortens the weight loading. It reads SafeTensors weights with many concurrent
@@ -95,22 +95,21 @@ process alone, without the pod scheduling and container startup ours include.
 
 ## What we sent upstream
 
-Measuring turned up rough edges, and the workshop was the right place to fix
-them. By the end of the day we had sent fixes to Snapshot and Model Streamer,
-and Nic had sent one to NVIDIA's KAI Scheduler.
+By the end of the day we had sent fixes to Snapshot and Model Streamer, and Nic
+had sent one to NVIDIA's KAI Scheduler.
 
 ### Parallel S3 downloads in Model Streamer
 
-Model Streamer's `pull_files` downloads a model's small files from S3, such as
-its configs, tokenizer and weight index. vLLM calls it for those files only, and
-streams the weights through Model Streamer's native reader. It downloaded one
+Model Streamer's `pull_files` downloads a model's files from S3. vLLM calls it
+for the small ones, such as the configs, tokenizer and weight index, and streams
+the weights through Model Streamer's native reader. It downloaded one
 object at a time, paying a round trip for each
 ([dsx-ai-factory/model-streamer#478](https://github.com/dsx-ai-factory/model-streamer/issues/478)).
 Our change
 ([dsx-ai-factory/model-streamer#520](https://github.com/dsx-ai-factory/model-streamer/pull/520))
 runs every object through one shared transfer manager, so small files download
 together and a large file still gets every connection. An error or Ctrl-C still
-stops the download at once.
+stops the download once the requests already in flight finish.
 
 We timed Qwen3-8B's 8 small files (16 MB) and the whole model (48 files, 16.4
 GB) from a bucket in us-east-1 to an m6in.2xlarge node with 8 vCPUs, three runs
@@ -127,11 +126,11 @@ it.
 ### A restore key for Snapshot
 
 A checkpoint restores only on a node like the one that captured it, with the
-same GPU model, driver, kernel and CPU features, and only into a pod with the
-same spec. Snapshot checks this after the pod has started on a node. If they
-don't match, the restore fails and the pod exits, and it doesn't fall back to a
-cold start. So the platform has to choose a matching node before it creates the
-pod. Today that means writing its own copy of Snapshot's matching rules and
+same GPU model, driver, kernel and CPU features, and only from the same
+container image. Snapshot checks this after the pod has started on a node. If
+they don't match, the restore fails and the pod exits, and it doesn't fall back
+to a cold start. So the platform has to choose a matching node before it creates
+the pod. Today that means writing its own copy of Snapshot's matching rules and
 updating it whenever Snapshot changes them.
 
 We filed
@@ -162,9 +161,9 @@ key, err := compat.RestoreKey(&capturePod.Spec, "main", compat.Target{
 // key == "v1-556051695738139cf63726aaa4fe9af3"
 ```
 
-Running it against that checkpoint caught two problems. First, the restore pod
-template we had written for the benchmark left out part of the capture's
-container:
+Running it against our checkpoints caught two problems. First, an earlier run
+used Snapshot's example vLLM program, and our restore pod template for it left
+out part of the capture's container:
 
 ```yaml
 # Capture pod                                # Restore pod, as we first wrote it
