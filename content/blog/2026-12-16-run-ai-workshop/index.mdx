@@ -60,7 +60,7 @@ had Snapshot checkpoint it through those routes, and restored it three times
 with the same command and image. Time to ready is the gap between a pod's
 creation and Ready timestamps in Kubernetes, in whole seconds.
 
-![Time to ready on one L4. Cold took 110 s, split into loading weights (16 s), compiling with CUDA graphs and KV cache (43 s), and the pod, imports and API server (51 s). Restored took 21 s, 18 s of it restoring from the checkpoint.](/blog/fast-engine-startup/startup.svg)
+![Time to ready on one L4. Cold took 110 s, split into loading weights (16 s), compiling with CUDA graphs and KV cache (43 s), and the pod, imports and API server (51 s). Restored took 21 s, 18 s of it restoring from the checkpoint.](/blog/run-ai-workshop/startup.svg)
 
 The restores took 21, 21 and 22 seconds, against 110 cold. Loading weights was
 16 seconds of the cold start, or 14%. The rest went to compiling, CUDA graphs
@@ -103,7 +103,7 @@ We timed Qwen3-8B's 8 small files (16 MB) and the whole model (48 files, 16.4
 GB) from a bucket in us-east-1 to an m6in.2xlarge node with 8 vCPUs, three runs
 each, before and after back to back in the same pod.
 
-![Model Streamer pull_files from S3, median of three runs: 8 small files took 0.54 s before and 0.29 s after, 1.86 times faster. The whole 16.4 GB model took 37.5 s before and 34.5 s after, 1.09 times faster](/blog/fast-engine-startup/s3-pull.svg)
+![Model Streamer pull_files from S3, median of three runs: 8 small files took 0.54 s before and 0.29 s after, 1.86 times faster. The whole 16.4 GB model took 37.5 s before and 34.5 s after, 1.09 times faster](/blog/run-ai-workshop/s3-pull.svg)
 
 The small files are the case vLLM hits, and they downloaded 1.86 times faster.
 The whole model took 8% less time, so large files lose nothing. More threads

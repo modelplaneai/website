@@ -1,4 +1,4 @@
-"""Charts for the fast engine startup post.
+"""Charts for the Run:ai workshop post.
 
 Usage: python3 blogcharts.py <outdir>
 
