@@ -19,9 +19,10 @@ contributor workshop in Santa Clara. The workshop brings outside contributors
 together with the people who maintain NVIDIA's open source AI infrastructure,
 for a day of work on those projects.
 
-We went as maintainers of Modelplane, and each of us picked a problem. I took on
-how long inference engines take to start. Nic took on a KAI Scheduler bug that
-kept two pods from sharing one GPU.
+We went as maintainers of Modelplane, to take two of its problems to the NVIDIA
+projects underneath them and fix what we found there. I took on how long
+inference engines take to start. Nic took on a KAI Scheduler bug that kept two
+pods from sharing one GPU.
 
 By the evening we had fixes out to three NVIDIA projects and a draft design for
 Modelplane. On an Amazon EKS node with one NVIDIA L4, a stock `vllm serve` got
@@ -49,8 +50,9 @@ put a second share on a GPU that already holds one.
 
 ## The projects we worked with
 
-NVIDIA maintains two open source projects that attack the cold start from
-different ends.
+We worked with three of NVIDIA's open source projects. Snapshot and Model
+Streamer attack the cold start from different ends, and KAI Scheduler places
+GPU pods.
 
 [Snapshot](https://github.com/ai-dynamo/snapshot) skips the cold start. It
 checkpoints a running GPU pod, GPU memory included, and restores it into a new
@@ -60,6 +62,10 @@ pod on a node with the same GPU model, driver, kernel and CPU.
 shortens the weight loading. It reads SafeTensors weights with many concurrent
 reads and hands tensors to the engine as they arrive. vLLM and SGLang support
 it.
+
+[KAI Scheduler](https://github.com/kai-scheduler/KAI-Scheduler) is the
+Kubernetes scheduler NVIDIA open sourced from Run:ai. It schedules AI workloads
+on GPUs, including pods that claim GPUs through DRA.
 
 ## Measuring a restore on an L4
 
@@ -187,10 +193,8 @@ spellings as the same GPU.
 
 ### GPU shares in KAI Scheduler
 
-[KAI Scheduler](https://github.com/kai-scheduler/KAI-Scheduler) is the
-Kubernetes scheduler NVIDIA open sourced from Run:ai. Nic gave two pods a DRA
-claim for 8 GiB of one GPU's memory, using consumable capacity
-([KEP-5075](https://kep.k8s.io/5075)):
+To reproduce the bug, Nic gave two pods a DRA claim for 8 GiB of one GPU's
+memory, using consumable capacity ([KEP-5075](https://kep.k8s.io/5075)):
 
 ```yaml
 apiVersion: resource.k8s.io/v1
@@ -286,6 +290,8 @@ Snapshot adds them. Modelplane doesn't generate these resources yet. That's
 next, and we'd like feedback on the draft design in
 [modelplane#747](https://github.com/modelplaneai/modelplane/pull/747).
 
-Thanks to the NVIDIA and Run:ai teams for hosting the workshop, opening up these
-projects and talking through our changes with us. All three projects are
-Apache-2.0 and welcome contributions.
+Each of our fixes is a pull request to an NVIDIA project. Once they merge, any
+platform that runs these projects gets them, Modelplane included. Thanks to the
+NVIDIA and Run:ai teams for hosting the workshop, opening up these projects and
+talking through our changes with us. All three projects are Apache-2.0 and
+welcome contributions.
