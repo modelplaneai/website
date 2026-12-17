@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 226" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13">
+<rect width="860" height="226" fill="#001D2F"/>
+<text x="24" y="36" fill="#ffffff" font-size="19" font-weight="700">Model Streamer pull_files from S3, before and after the change</text>
+<text x="24" y="60" fill="#B0AFCC" font-size="13">Qwen3-8B from a bucket in the same region. Bars are the median of 3 runs, whiskers the range.</text>
+<text x="24" y="88" fill="#ffffff" font-weight="600">8 small files, 16 MB</text>
+<text x="412" y="88" text-anchor="end" fill="#53c556" font-weight="700">1.86× faster</text>
+<line x1="86.0" x2="86.0" y1="100" y2="176" stroke="#2C5067"/>
+<text x="86.0" y="194" text-anchor="middle" fill="#B0AFCC" font-size="12">0</text>
+<line x1="151.5" x2="151.5" y1="100" y2="176" stroke="#163246"/>
+<text x="151.5" y="194" text-anchor="middle" fill="#B0AFCC" font-size="12">0.2</text>
+<line x1="217.0" x2="217.0" y1="100" y2="176" stroke="#163246"/>
+<text x="217.0" y="194" text-anchor="middle" fill="#B0AFCC" font-size="12">0.4</text>
+<line x1="282.5" x2="282.5" y1="100" y2="176" stroke="#163246"/>
+<text x="282.5" y="194" text-anchor="middle" fill="#B0AFCC" font-size="12">0.6</text>
+<line x1="348.0" x2="348.0" y1="100" y2="176" stroke="#163246"/>
+<text x="348.0" y="194" text-anchor="middle" fill="#B0AFCC" font-size="12">0.8</text>
+<text x="76" y="124.0" text-anchor="end" fill="#B0AFCC">Before</text>
+<path d="M86.0,104.0 h172.9 a4,4 0 0 1 4,4 v22 a4,4 0 0 1 -4,4 h-172.9 z" fill="#5f7a8f"/>
+<path d="M259.6,119.0 H321.8 M259.6,113.0 v12 M321.8,113.0 v12" stroke="#ffffff" stroke-width="1.5" fill="none"/>
+<text x="329.8" y="124.0" fill="#ffffff" font-size="14" font-weight="700">0.54 s</text>
+<text x="76" y="162.0" text-anchor="end" fill="#B0AFCC">After</text>
+<path d="M86.0,142.0 h91.0 a4,4 0 0 1 4,4 v22 a4,4 0 0 1 -4,4 h-91.0 z" fill="#338ced"/>
+<path d="M181.0,157.0 H184.2 M181.0,151.0 v12 M184.2,151.0 v12" stroke="#ffffff" stroke-width="1.5" fill="none"/>
+<text x="192.2" y="162.0" fill="#ffffff" font-size="14" font-weight="700">0.29 s</text>
+<text x="448" y="88" fill="#ffffff" font-weight="600">Whole model, 48 files, 16.4 GB</text>
+<text x="836" y="88" text-anchor="end" fill="#53c556" font-weight="700">1.09× faster</text>
+<line x1="510.0" x2="510.0" y1="100" y2="176" stroke="#2C5067"/>
+<text x="510.0" y="194" text-anchor="middle" fill="#B0AFCC" font-size="12">0</text>
+<line x1="575.5" x2="575.5" y1="100" y2="176" stroke="#163246"/>
+<text x="575.5" y="194" text-anchor="middle" fill="#B0AFCC" font-size="12">10</text>
+<line x1="641.0" x2="641.0" y1="100" y2="176" stroke="#163246"/>
+<text x="641.0" y="194" text-anchor="middle" fill="#B0AFCC" font-size="12">20</text>
+<line x1="706.5" x2="706.5" y1="100" y2="176" stroke="#163246"/>
+<text x="706.5" y="194" text-anchor="middle" fill="#B0AFCC" font-size="12">30</text>
+<line x1="772.0" x2="772.0" y1="100" y2="176" stroke="#163246"/>
+<text x="772.0" y="194" text-anchor="middle" fill="#B0AFCC" font-size="12">40</text>
+<text x="500" y="124.0" text-anchor="end" fill="#B0AFCC">Before</text>
+<path d="M510.0,104.0 h241.6 a4,4 0 0 1 4,4 v22 a4,4 0 0 1 -4,4 h-241.6 z" fill="#5f7a8f"/>
+<path d="M748.4,119.0 H761.5 M748.4,113.0 v12 M761.5,113.0 v12" stroke="#ffffff" stroke-width="1.5" fill="none"/>
+<text x="769.5" y="124.0" fill="#ffffff" font-size="14" font-weight="700">37.5 s</text>
+<text x="500" y="162.0" text-anchor="end" fill="#B0AFCC">After</text>
+<path d="M510.0,142.0 h222.0 a4,4 0 0 1 4,4 v22 a4,4 0 0 1 -4,4 h-222.0 z" fill="#338ced"/>
+<path d="M734.0,157.0 H739.9 M734.0,151.0 v12 M739.9,151.0 v12" stroke="#ffffff" stroke-width="1.5" fill="none"/>
+<text x="747.9" y="162.0" fill="#ffffff" font-size="14" font-weight="700">34.5 s</text>
+</svg>
