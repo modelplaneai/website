@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 INK, INK2, GRID, AXIS, BG = "#191919", "#666666", "#e7e7e7", "#c2c2c2", "#ffffff"
-BLUE, ORANGE, AQUA, GREY = "#257de0", "#f47230", "#00b894", "#c9c9c9"
+BLUE, ORANGE, AQUA, GREY, LIGHT = "#257de0", "#f47230", "#00b894", "#c9c9c9", "#e3e3e3"
 GREEN_TEXT = "#006c10"
 FONT = 'font-family="Inter, system-ui, -apple-system, sans-serif"'
 
@@ -25,9 +25,10 @@ FONT = 'font-family="Inter, system-ui, -apple-system, sans-serif"'
 STARTUP = [
     ("vLLM 0.35, cold", 110, [("Load weights", 15.8, BLUE),
                               ("Compile, CUDA graphs, KV cache", 43.1, ORANGE)]),
-    ("vLLM 0.35, restored", 21, [("Restore from checkpoint", 18.4, AQUA)]),
+    ("vLLM 0.35, restored", 21, [("Restore from checkpoint", 18.4, AQUA),
+                                  ("Pod and container", 2.6, LIGHT)]),
 ]
-OTHER = ("Pod, container, imports and API server", GREY)
+OTHER = ("Pod, container, imports, API server", GREY)
 
 S3 = [  # (label, before runs, after runs), seconds
     ("8 small files, 16 MB", (0.72, 0.53, 0.54), (0.30, 0.29, 0.29)),
@@ -54,7 +55,7 @@ def svg_open(w, h):
 
 def startup(out):
     w, left, right = 860, 110, 70
-    top, bh, pair_gap, group_gap = 128, 34, 10, 44
+    top, bh, pair_gap, group_gap = 146, 34, 10, 44
     gap = 2  # surface gap between stacked segments
     xmax = 125
     scale = (w - left - right) / xmax
@@ -70,12 +71,16 @@ def startup(out):
         for n, _, c in phases:
             names.setdefault(n, c)
     names = {"Load weights": BLUE, "Compile, CUDA graphs, KV cache": ORANGE,
-             OTHER[0]: OTHER[1], "Restore from checkpoint": AQUA}
-    lx = 24
+             OTHER[0]: OTHER[1], "Restore from checkpoint": AQUA,
+             "Pod and container": LIGHT}
+    lx, ly = 24, 84
     for n, c in names.items():
-        o.append(f'<rect x="{lx}" y="84" width="11" height="11" rx="2" fill="{c}"/>')
-        o.append(f'<text x="{lx + 17}" y="94" fill="{INK2}" font-size="12">{esc(n)}</text>')
-        lx += 17 + len(n) * 6.6 + 22
+        iw = 17 + len(n) * 6.6 + 22
+        if lx + iw > w - 24:
+            lx, ly = 24, ly + 20
+        o.append(f'<rect x="{lx}" y="{ly}" width="11" height="11" rx="2" fill="{c}"/>')
+        o.append(f'<text x="{lx + 17}" y="{ly + 10}" fill="{INK2}" font-size="12">{esc(n)}</text>')
+        lx += iw
     # grid
     for s in range(0, xmax + 1, 25):
         x = left + s * scale
@@ -87,12 +92,13 @@ def startup(out):
         for label, total, phases in g:
             kind = label.split(", ")[1]
             o.append(f'<text x="{left - 14}" y="{y + bh / 2 + 5}" text-anchor="end" fill="{INK}" font-weight="600">{esc(kind.capitalize())}</text>')
-            segs = phases + [(OTHER[0], total - sum(p[1] for p in phases), OTHER[1])]
+            rest = total - sum(p[1] for p in phases)
+            segs = phases + ([(OTHER[0], rest, OTHER[1])] if rest > 0.05 else [])
             x = left
             for k, (name, sec, color) in enumerate(segs):
                 sw = sec * scale - (gap if k < len(segs) - 1 else 0)
                 o.append(bar(x, y, sw, bh, color, r=4 if k == len(segs) - 1 else 0))
-                if sw > 30 and color != GREY:
+                if sw > 30 and color not in (GREY, LIGHT):
                     o.append(f'<text x="{x + sw / 2:.1f}" y="{y + bh / 2 + 4.5}" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="600">{sec:.0f}</text>')
                 x += sec * scale
             o.append(f'<text x="{x + 8:.1f}" y="{y + bh / 2 + 5}" fill="{INK}" font-size="14" font-weight="700">{total} s</text>')
