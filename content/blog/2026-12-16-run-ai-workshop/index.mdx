@@ -15,33 +15,28 @@ pinned: true
 ---
 
 On December 16, Nic Cope and I spent the day at NVIDIA's Run:ai open source
-contributor workshop in Santa Clara. The workshop brings outside contributors
-together with the people who maintain NVIDIA's open source AI infrastructure,
-for a day of work on those projects.
+contributor workshop in Santa Clara, which brings outside contributors together
+with the people who maintain NVIDIA's open source AI infrastructure.
 
 We went as maintainers of Modelplane, to take two of its problems to the NVIDIA
-projects underneath them and fix what we found there. I took on how long
-inference engines take to start. Nic took on a KAI Scheduler bug that kept two
-pods from sharing one GPU.
+projects underneath them. I took on how long inference engines take to start.
+Nic took on a KAI Scheduler bug that kept two pods from sharing one GPU.
 
 By the evening we had fixes out to three NVIDIA projects and a draft design for
 Modelplane. On an Amazon EKS node with one NVIDIA L4, a stock `vllm serve` got
-Qwen3-8B ready in 110 seconds from a cold start, and in a median of 21 seconds
-over three restores from a checkpoint with NVIDIA's Snapshot. This post walks
-through the day.
+Qwen3-8B ready in 110 seconds from a cold start, and in 21 seconds when NVIDIA's
+Snapshot restored it from a checkpoint.
 
 ## The problems we brought
 
 Modelplane is a control plane that operates AI inference across a fleet of GPU
 clusters. It scales each model's engines out as demand grows and replaces them
-when nodes fail. Both of our problems come from running engines on GPUs at that
-scale.
+when nodes fail.
 
 Mine was the cold start. Before a new engine serves a request, it loads its
 weights into GPU memory and warms up: compiling the model, capturing CUDA graphs
-and sizing its KV cache. Users wait for all of it during a scale-out. A Modelplane
-ModelCache stages the model on shared storage in each cluster, which saves the
-Hugging Face download but none of the rest.
+and sizing its KV cache. Users wait for all of it during a scale-out. A
+Modelplane ModelCache saves the Hugging Face download, but none of the rest.
 
 Nic's was GPU sharing. Modelplane asks for GPUs through Kubernetes Dynamic
 Resource Allocation (DRA), which lets a pod claim a share of a GPU, so a small
@@ -50,172 +45,115 @@ put a second share on a GPU that already holds one.
 
 ## The projects we worked with
 
-We worked with three of NVIDIA's open source projects. Snapshot and Model
-Streamer attack the cold start from different ends, and KAI Scheduler places
-GPU pods.
-
 [Snapshot](https://github.com/ai-dynamo/snapshot) skips the cold start. It
 checkpoints a running GPU pod, GPU memory included, and restores it into a new
 pod on a node with the same GPU model, driver, kernel and CPU.
 
 [Run:ai Model Streamer](https://github.com/dsx-ai-factory/model-streamer)
-shortens the weight loading. It reads SafeTensors weights with many concurrent
-reads and hands tensors to the engine as they arrive. vLLM and SGLang support
-it.
+shortens weight loading by reading SafeTensors weights concurrently and handing
+tensors to the engine as they arrive. vLLM and SGLang support it.
 
 [KAI Scheduler](https://github.com/kai-scheduler/KAI-Scheduler) is the
-Kubernetes scheduler NVIDIA open sourced from Run:ai. It schedules AI workloads
-on GPUs, including pods that claim GPUs through DRA.
+Kubernetes scheduler NVIDIA open sourced from Run:ai. It places AI workloads on
+GPUs, including pods that claim GPUs through DRA.
 
 ## Measuring a restore on an L4
 
-We ran Qwen3-8B on an EKS node with one L4 and 64 GiB of memory. The model and
-checkpoints sat on Amazon EFS shared storage, and we cleared the file cache
-before every run. Started with `--enable-sleep-mode`, vLLM 0.35 serves routes
-that prepare a running engine for a checkpoint and resume it after a restore. We
-started `vllm serve` cold once, had Snapshot checkpoint it through those routes,
-and restored it three times with the same command and image. Time to ready is
-the gap between a pod's creation and Ready timestamps in Kubernetes, in whole
-seconds.
+We ran Qwen3-8B on an EKS node with one L4, with the model and checkpoints on
+Amazon EFS and the file cache cleared before every run. Started with
+`--enable-sleep-mode`, vLLM 0.35 serves routes that prepare an engine for a
+checkpoint and resume it after a restore. We started `vllm serve` cold once, had
+Snapshot checkpoint it through those routes, and restored it three times with
+the same command and image. We timed each pod from creation to Ready.
 
 ![Time to ready on one L4. Cold took 110 s, split into loading weights (16 s), compiling with CUDA graphs and KV cache (43 s), and the pod, imports and API server (51 s). Restored took 21 s, 18 s of it restoring from the checkpoint.](/blog/run-ai-workshop/startup.svg)
 
-The restores took 21, 21 and 22 seconds, against 110 cold. Loading weights took
-15.8 of the 110 seconds, or 14%. The rest went to compiling, CUDA graphs and the
-KV cache, and to starting the pod, Python and the API server. A restore skips
-all of that except the pod and container, and spends 18 seconds reading the
-engine's memory back. A restored engine answered its first completion in 0.76
-seconds, against 0.51 cold. Capturing the checkpoint took 163 seconds, including
-the cold start, and stored 20 GB.
+The restores took 21, 21 and 22 seconds. Loading weights was only 14% of the
+cold start. A restore skips the rest of the warm-up too, and spends 18 seconds
+reading the engine's memory back. Capturing the checkpoint took 163 seconds and
+stored 20 GB.
 
-With weights a small share here, a faster loader had little to gain. We checked
-on the older vLLM 0.31 with one cold start per loader. Weights took 17.5 to 17.6
-seconds, and the engine was ready in 149 seconds, with the default loader, Model
-Streamer at its defaults, and Model Streamer at concurrency 16.
+That's also why a faster loader had little to gain here. On vLLM 0.31, the
+engine was ready in 149 seconds with the default loader and with Model Streamer,
+at its defaults and at concurrency 16.
 
-NVIDIA publishes
-[measurements on B200](https://github.com/ai-dynamo/snapshot/blob/main/docs/overview/performance.md)
-across 22 configurations, where restores took 4 to 43 seconds and cold starts
-took one and a half to eighteen and a half minutes. Those time the engine
-process alone, without the pod scheduling and container startup ours include.
+NVIDIA's [measurements on
+B200](https://github.com/ai-dynamo/snapshot/blob/main/docs/overview/performance.md)
+show restores of 4 to 43 seconds against cold starts of one and a half to
+eighteen and a half minutes. They time the engine process alone, without the pod
+startup ours include.
 
 ## What we sent upstream
 
-By the end of the day we had sent fixes to Snapshot and Model Streamer, and Nic
-had sent one to NVIDIA's KAI Scheduler.
-
 ### Parallel S3 downloads in Model Streamer
 
-Model Streamer's `pull_files` downloads a model's files from S3. vLLM calls it
-for the small ones, such as the configs, tokenizer and weight index, and streams
-the weights through Model Streamer's native reader. It downloaded one
-object at a time, paying a round trip for each
+Model Streamer's `pull_files` downloads a model's files from S3, and vLLM calls
+it for the small ones, such as configs and the tokenizer. It downloaded one
+object at a time
 ([dsx-ai-factory/model-streamer#478](https://github.com/dsx-ai-factory/model-streamer/issues/478)).
 Our change
 ([dsx-ai-factory/model-streamer#520](https://github.com/dsx-ai-factory/model-streamer/pull/520))
 runs every object through one shared transfer manager, so small files download
-together and a large file still gets every connection. An error or Ctrl-C still
-stops the download once the requests already in flight finish.
+together and a large file still gets every connection.
 
-We timed Qwen3-8B's 8 small files (16 MB) and the whole model (48 files, 16.4
-GB) from a bucket in us-east-1 to an m6in.2xlarge node with 8 vCPUs, three runs
-each, before and after back to back in the same pod.
+We timed Qwen3-8B's 8 small files and the whole 16.4 GB model from S3 to an
+m6in.2xlarge in the same region, three runs each.
 
 ![Model Streamer pull_files from S3, median of three runs: 8 small files took 0.54 s before and 0.29 s after, 1.86 times faster. The whole 16.4 GB model took 37.5 s before and 34.5 s after, 1.09 times faster](/blog/run-ai-workshop/s3-pull.svg)
 
-The small files are the case vLLM hits, and they downloaded 1.86 times faster.
-The whole model took 8% less time, so large files lose nothing. More threads
-made the whole model slower on this node. The change keeps the default of 10. We
-tested it against a throttled local S3 server and the real bucket before sending
-it.
+The small files, the case vLLM hits, downloaded 1.86 times faster, and the whole
+model got slightly faster too.
 
 ### A restore key for Snapshot
 
-A checkpoint restores only on a node like the one that captured it, with the
-same GPU model, driver, kernel and CPU features, and only from the same
-container image. Snapshot checks this once the pod is running, and if the check
-fails, the pod exits without falling back to a cold start. So a platform has to
-pick a matching node before it creates the pod. Run:ai and NVIDIA's Dynamo
-operator each compute their own key for this today, from different fields, and
-Modelplane would have written a third.
+A checkpoint restores only on a node like the one that captured it, and from the
+same container image. Snapshot checks this once the pod is running, and if the
+check fails, the pod exits without falling back to a cold start. So a platform
+has to pick a matching node before it creates the pod. Run:ai and NVIDIA's
+Dynamo operator each compute their own key for that today, and Modelplane would
+have written a third.
 
 We filed
 [ai-dynamo/snapshot#1544](https://github.com/ai-dynamo/snapshot/issues/1544) and
 sent [ai-dynamo/snapshot#1547](https://github.com/ai-dynamo/snapshot/pull/1547),
-which moves that key into Snapshot. Given a pod template and a node, it returns
-a short versioned string, such as `v1-556051695738139cf63726aaa4fe9af3` for our
-L4 capture. A platform stores the key with each checkpoint and places pods only
-on nodes where it matches. Snapshot defines what a restore depends on, so it's
-the right project to decide which fields the key reads. A wrong match costs a
-failed pod, and a missed one costs only a cold start. The function returns an
-error for any input it can't read reliably.
+which moves that key into Snapshot, the project that defines what a restore
+depends on. Given a pod template and a node, it returns a short versioned
+string. A platform stores the key with each checkpoint and places pods only on
+nodes where it matches. On our checkpoints it caught a restore template that had
+dropped the capture's arguments, and two spellings of the L4's name that gave
+one GPU two keys.
 
-Trying it on our checkpoints caught two problems. A restore template from an
-earlier run had dropped the capture's arguments and environment. Those restores
-still worked, since a restored process keeps its original arguments and
-environment, but the key flagged the mismatch. And Kubernetes labels and the
-NVIDIA driver spell the L4's name differently, which gave one GPU two keys until
-we fixed it.
-
-It also showed what we'd change next. A platform reads nodes through their
-labels, but the key takes CPU flags as `/proc/cpuinfo` spells them. Snapshot
-already runs an agent on every GPU node, and if that agent labelled each node
-with its half of the key, a platform could restore with a plain node selector.
-We've suggested that on
+It also showed what we'd change next. A platform reads nodes through labels, but
+the key takes CPU flags as `/proc/cpuinfo` spells them. If Snapshot's node agent
+labelled each node with its half of the key, a platform could restore with a
+plain node selector. We've suggested that on
 [ai-dynamo/snapshot#1544](https://github.com/ai-dynamo/snapshot/issues/1544).
 
 ### GPU shares in KAI Scheduler
 
-To reproduce the bug, Nic gave two pods a DRA claim for 8 GiB of one GPU's
-memory, using consumable capacity ([KEP-5075](https://kep.k8s.io/5075)):
-
-```yaml
-apiVersion: resource.k8s.io/v1
-kind: ResourceClaimTemplate
-metadata:
-  name: gpu-8gi
-spec:
-  spec:
-    devices:
-      requests:
-      - name: gpu
-        exactly:
-          deviceClassName: gpu.nvidia.com
-          capacity:
-            requests:
-              memory: 8Gi
-```
-
-He ran them on a node with one L4, which NVIDIA's DRA driver publishes with
-23034 MiB of memory capacity and multiple allocations allowed:
+Nic gave two pods a DRA claim for 8 GiB of one L4's memory, using consumable
+capacity ([KEP-5075](https://kep.k8s.io/5075)):
 
 | Scheduler | First pod | Second pod |
 |---|---|---|
 | kube-scheduler | Running on the L4 | Running on the same L4 |
 | KAI, with `DRAConsumableCapacity` on | Running on the L4 | Pending |
 
-KAI's check of whether a pod fits a node counted each claim as a whole GPU
-that had to be idle. Once the first share was running, the node had no idle
-GPU, so KAI rejected it for the second share before DRA's allocator, which KAI
-already runs, could see that the L4 had room
+KAI counted each claim as a whole GPU that had to be idle, so it rejected the
+node before DRA's allocator could see the L4 had room
 ([kai-scheduler/KAI-Scheduler#3042](https://github.com/kai-scheduler/KAI-Scheduler/issues/3042)).
-
 Nic's change
 ([kai-scheduler/KAI-Scheduler#3043](https://github.com/kai-scheduler/KAI-Scheduler/pull/3043))
-leaves shares to that allocator, since only it knows which device a share gets
-and how much capacity the device has left. A pod no longer needs idle GPUs for
-the shares it requests, though the node must still have that many GPUs. KAI
-checks whole GPU requests as before. Queue and fair-share accounting still
-charge a share as a whole GPU, which is a separate fix.
+leaves shares to that allocator, which tracks how much capacity each device has
+left.
 
 ## What we took home to Modelplane
 
 Snapshot leaves the platform to choose what to checkpoint, when, and which pods
 restore from which checkpoint. Modelplane already knows each engine's pod
-template, GPUs and readiness, so it can make those choices.
-
-In our design, an engine opts in by naming three of its HTTP endpoints, which
-prepare it, report when it's prepared, and resume it after a restore:
+template, GPUs and readiness, so it can make those choices. In our design, an
+engine opts in by naming three HTTP endpoints that prepare it, report when it's
+prepared, and resume it after a restore:
 
 ```yaml
 checkpoint:
@@ -227,46 +165,24 @@ checkpoint:
     httpPost: {path: /checkpoint/restore, port: 8000}
 ```
 
-Our workshop runs used exactly these routes. We wrote the Snapshot resources
-Modelplane would generate from it, a capture pod whose sidecar sends `prepare`
-and restore pods that send `resume`. Snapshot accepted them unchanged, captured
-on the first try, and the three restored pods answered the OpenAI API. Any
-engine that serves three such endpoints can opt in.
+Our workshop runs used exactly these routes, through the capture and restore
+pods Modelplane would generate. An InferenceCluster sets `checkpoint.method:
+Snapshot`, and Modelplane checkpoints one extra copy of the engine, then rolls
+the engine's pods to restore from it. If restores fail, it starts them cold. On
+a cluster without Snapshot, the same deployment runs unchanged.
 
-An InferenceCluster says how it takes checkpoints:
+Checkpoints have costs. A capture takes one copy's GPUs for about as long as a
+cold start, and Snapshot stages checkpoints in node memory. Because each
+checkpoint contains the engine's memory unencrypted, it stays in the namespace
+that captured it.
 
-```yaml
-spec:
-  checkpoint:
-    method: Snapshot
-```
-
-In the design, Modelplane runs one extra copy of the engine, prepares it and has
-Snapshot checkpoint it. The checkpoint belongs to one deployment and to nodes
-with the same GPU, driver, kernel and CPU. Once it's ready, Modelplane rolls the
-engine's pods so they restore, and later pods from a scale-out or node failure
-restore too, on matching nodes only. If restores fail, Modelplane starts the
-engine's pods cold, and doesn't capture it again until the engine or its nodes
-change. On a cluster without Snapshot, a deployment that opts in runs unchanged.
-
-A capture takes one copy's GPUs for about as long as a cold start. Snapshot
-stages each checkpoint in node memory, so GPU nodes need memory to spare. An
-engine with one copy is down for one restore when its pods roll. A checkpoint
-contains the engine's process memory unencrypted, including any token in its
-environment, so it stays in the namespace and cluster that captured it.
-Snapshot also runs a privileged agent on every GPU node. vLLM's checkpoint
-routes have no authentication yet, so Modelplane's gateways don't forward them.
-
-We're starting with single-node engines, which Snapshot restores today.
-Multi-node engines, and sharing checkpoints across clusters, will follow as
-Snapshot adds them. Modelplane doesn't generate these resources yet. We've filed
+Modelplane doesn't do this yet. We've filed
 [modelplane#748](https://github.com/modelplaneai/modelplane/issues/748) to build
-it, with the design in
+it, starting with single-node engines, with
 [modelplane#747](https://github.com/modelplaneai/modelplane/pull/747) as a proof
 of concept, and we'd like feedback on both.
 
 Each of our fixes is a pull request to an NVIDIA project. Once they merge, any
 platform that runs these projects gets them, Modelplane included. Thanks to the
-NVIDIA and Run:ai teams for hosting the workshop, opening up these projects and
-talking through our changes with us. All three projects are Apache-2.0 and
-welcome contributions.
+NVIDIA and Run:ai teams for hosting the workshop and talking through our changes
+with us.
