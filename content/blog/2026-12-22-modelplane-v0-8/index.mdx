@@ -1,0 +1,143 @@
+---
+title: "Modelplane v0.8: CNCF Sandbox, UpCloud, and room for big models"
+description: "The CNCF voted to accept Modelplane as a Sandbox project. v0.8 provisions inference clusters on UpCloud and gives big models node-local NVMe for KV cache offload."
+date: "2026-12-22"
+authors:
+  - name: "Dennis Ramdass"
+    title: "Principal AI Engineer, Upbound"
+    url: "https://github.com/dennis-upbound"
+    avatar: "/authors/dennis.jpg"
+    github: "https://github.com/dennis-upbound"
+    bio: "Dennis is a Principal AI Engineer at Upbound and a core maintainer of Modelplane. He's spent the last two decades on cloud infrastructure and, more recently, AI agents, and is now bringing that work to AI inference with Modelplane."
+tags: ["release", "cncf", "inference", "control-plane", "upcloud"]
+cover: "/blog/modelplane-v0-8/cover.png"
+draft: false
+pinned: false
+---
+
+Modelplane v0.8 is out. It's our first release since the CNCF voted to accept
+Modelplane as a Sandbox project. Thank you to everyone who's helped build it.
+
+v0.8 brings UpCloud into the fleet. A new cluster reports each stage of its
+provisioning as it comes up. Speech-to-text requests also route through the
+endpoint picker.
+
+Much of the rest came from serving big models on 8x B300 nodes. A
+`ModelDeployment` can now mount node-local NVMe for KV cache offload and set the
+probes that restart an engine when it hangs.
+
+The [KV cache offload
+design](https://github.com/modelplaneai/modelplane/blob/main/design/kv-cache-offload.md)
+behind that NVMe support merged this release. So did the [session affinity
+design](https://github.com/modelplaneai/modelplane/blob/main/design/session-affinity.md).
+It describes sending each turn of a conversation back to the engine that cached
+the earlier turns. We're building it next, and feedback is welcome.
+
+## UpCloud
+
+Set an `InferenceCluster`'s source to `UpCloud` and Modelplane provisions an
+UpCloud Kubernetes Service cluster with its own network, a system node group,
+and a node group for each GPU pool, then installs the serving stack. A
+`ModelDeployment` runs on UpCloud unchanged. The
+[providers page](https://docs.modelplane.ai/platform/providers/) lists what
+each cloud supports.
+
+## Clusters you can follow
+
+A new cluster used to report one condition until it finished provisioning. Each
+cloud now reports `ClusterReady` and `NodePoolsReady`, and each pool reports its
+own state in `status.nodePools`. The `InferenceCluster` adds `Accepted` and
+`ServingStackReady`. A running cluster stays `Available` while a new pool
+provisions.
+
+`ClusterRunning` is now `Available`, and `BackendReady` is now
+`ServingStackReady`. Update anything that waits on the old names.
+
+## Room for big models
+
+Serving GLM-5.3 on an 8x B300 node, we needed a `hostPath` to local NVMe, an
+init container to stage weights, and probes to restart an engine whose
+tensor-parallel worker hung. Modelplane used to drop those fields. It now
+passes volumes, init containers, and liveness and startup probes through to
+every backend. A `ModelDeployment` can set its serving port and its engine's
+readiness probe too. Engines used to have to listen on port 8000 and answer
+`GET /health`.
+
+Engines can also offload KV cache to node-local NVMe, but a platform team had to
+stripe the disks itself and the ML team had to know where each cluster put
+them. On EKS, GKE, and AKS, an `InferenceClass` now turns on local disk with
+`localDisk`. Modelplane installs a local CSI driver on those pools and a
+`modelplane-local` StorageClass. A member mounts local disk through a volume
+claim on that class. Here's the EKS class for an 8x B300 node:
+
+```yaml
+spec:
+  provisioning:
+    provider: EKS
+    eks:
+      instanceType: p6-b300.48xlarge
+      diskSizeGb: 200
+      accelerator:
+        type: nvidia-b300
+        count: 8
+      # Give the instance store to Modelplane's local disk driver.
+      localDisk: {}
+  devices:
+  - name: gpu
+    # Omitted for brevity
+  # A scheduling hint only. Modelplane never reads the driver name.
+  - name: nvme
+    claim: Synthetic
+    driver: nvme.example.org
+    capacity:
+      size: { value: "24Ti" }
+```
+
+The `nvme` device lets a deployment select pools with enough local disk. The
+[InferenceClass docs](https://docs.modelplane.ai/platform/inference-class/)
+cover GKE and AKS.
+
+## Speech-to-text and gateway metrics
+
+The endpoint picker used to reject speech-to-text requests before the engine
+saw them. The default picker is now llm-d-router v1.1.0, which parses
+`/v1/audio/transcriptions` and `/v1/audio/translations`. We used it to
+[serve Cohere Transcribe 2](/blog/cohere-transcribe-2-day-zero) on day zero.
+
+The gateway's latency series now have `service` and `model` labels, so you can
+break TTFT and request latency down by model. They replace the
+`gen_ai_original_model` and `gen_ai_request_model` labels on those series.
+Update any dashboards that use them.
+
+## Fixed since our last posts
+
+Our [Muse and Ergo post](/blog/muse-and-ergo-on-spot-b300) hit a bug moving
+Muse from one 8-GPU copy to two 4-GPU copies. The old `ResourceClaimTemplate`
+still asked for eight GPUs, so one pod stayed Pending until we deleted the
+template. Changing a member's GPU count now rolls its pods onto a new template
+([modelplane#710](https://github.com/modelplaneai/modelplane/issues/710)).
+
+The [decision models post](/blog/decision-models-on-modelplane) put decision
+models behind the Modelplane gateway, but an `InferenceGateway` couldn't yet
+route OpenAI's Decisions API. It answered `POST /v1/decisions` with a 404. The
+gateway now runs Agent Router v1.3.0, which passes it through to OpenAI and
+Azure OpenAI backends
+([modelplane#720](https://github.com/modelplaneai/modelplane/issues/720)).
+
+In the [v0.7 post](/blog/modelplane-v0-7) we mentioned two CoreWeave provider
+bugs. Deleting a VPC right after its cluster could leave the VPC behind, and
+some VPCs updated in a tight loop. Both issues are closed
+([provider-upjet-coreweave#4](https://github.com/upbound/provider-upjet-coreweave/issues/4),
+[#6](https://github.com/upbound/provider-upjet-coreweave/issues/6)).
+
+## Join us
+
+The [charter](https://github.com/modelplaneai/modelplane/blob/main/CHARTER.md)
+and [governance](https://github.com/modelplaneai/modelplane/blob/main/GOVERNANCE.md)
+docs say how decisions get made, and we'd love your contributions.
+
+The full release notes are on
+[GitHub](https://github.com/modelplaneai/modelplane/releases/tag/v0.8.0).
+Modelplane is Apache 2.0 at
+[github.com/modelplaneai/modelplane](https://github.com/modelplaneai/modelplane).
+Questions are welcome in [Slack](https://slack.modelplane.ai).
