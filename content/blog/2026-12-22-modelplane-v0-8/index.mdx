@@ -19,9 +19,8 @@ Modelplane v0.8 is out. It's our first release since the CNCF voted to accept
 Modelplane as a Sandbox project. Thank you to everyone who's helped build it.
 
 v0.8 brings UpCloud into the fleet. A new cluster reports each stage of its
-provisioning as it comes up, and a platform team can now pick the machines that
-run its serving stack. Speech-to-text requests also route through the endpoint
-picker.
+provisioning as it comes up. Speech-to-text requests also route through the
+endpoint picker.
 
 Much of the rest came from serving big models on 8x B300 nodes. A
 `ModelDeployment` can now mount node-local NVMe for KV cache offload and set the
@@ -43,7 +42,7 @@ and a node group for each GPU pool, then installs the serving stack. A
 [providers page](https://docs.modelplane.ai/platform/providers/) lists what
 each cloud supports.
 
-## Clusters you can follow and size
+## Clusters you can follow
 
 A new cluster used to report one condition until it finished provisioning. Each
 cloud now reports `ClusterReady` and `NodePoolsReady`, and each pool reports its
@@ -53,13 +52,6 @@ provisions.
 
 `ClusterRunning` is now `Available`, and `BackendReady` is now
 `ServingStackReady`. Update anything that waits on the old names.
-
-Every provisioned cluster used to get a system node pool with fixed defaults.
-Node pools now take a `role` of `Inference` or `System`. A System pool takes
-its machine type from a `SystemClass`, which is to a System pool what an
-`InferenceClass` is to an Inference pool. CoreWeave and UpCloud keep their
-default system pool for now. A cluster that only hosts an inference gateway
-doesn't need any Inference pools.
 
 ## Room for big models
 
